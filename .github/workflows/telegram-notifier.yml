@@ -9,7 +9,7 @@ jobs:
       - name: send telegram message on push
         uses: appleboy/telegram-action@master
         with:
-          to: 4736555290
+          to: -4736555290
           token: 7226470845:AAHgdS7P82NSQBbBttLDLblUNdDWYVPOx9I
           message: |
             ${{ github.actor }} created commit:
