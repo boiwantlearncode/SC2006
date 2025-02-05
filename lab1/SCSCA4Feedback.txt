@@ -1,0 +1,27 @@
+Overall, Lab 1 is complete, with some changes. Project Scope looks adequate
+
+Functional Requirements: 
+No comments.
+
+Non-Functional Requirements:
+1. Might require to cover more NFRs.
+2. Intuitive and User Friendly is hard to verify and define. (Users are able to do Task A in 5 clicks .etc)
+
+Data Dictionary: 
+Correct, No comments
+
+Initial Use Case Diagram: 
+1. Recommendation System and Account Management System are part of the system.
+2. APIs, data you are retrieveing from should be included
+
+Use Case Description: 
+1. Priority Missing
+2. Alternate flows should have numbering with AF1-S1 (Similar to slides) 
+S1--> Refers to the step from [Flow of events] that is diverted from
+3. Exceptions such as Network down is okay but not necessarily needed.
+
+UI Mockup:
+UI matches FRs
+
+
+
