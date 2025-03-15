@@ -20,21 +20,21 @@ export default function MainTemplate({children}: MainTemplateProps) {
       label: "Home",
       href: "/",
       icon: (
-        <IconHome className="text-neutral-700 dark:text-neutral-200 h-5 w-5 shrink-0" />
+        <IconHome className="text-neutral-700 ml-1 dark:text-neutral-200 h-5 w-5 shrink-0" />
       ),
     },
     {
       label: "Saved",
       href: "/saved",
       icon: (
-        <IconBookmark className="text-neutral-700 dark:text-neutral-200 h-5 w-5 shrink-0" />
+        <IconBookmark className="text-neutral-700 ml-1 dark:text-neutral-200 h-5 w-5 shrink-0" />
       ),
     },
     {
       label: "Logout",
       href: "/logout",
       icon: (
-        <IconLogout2 className="text-neutral-700 dark:text-neutral-200 h-5 w-5 shrink-0" />
+        <IconLogout2 className="text-neutral-700 ml-0.5 dark:text-neutral-200 h-5 w-5 shrink-0" />
       ),
     },
   ];
@@ -84,7 +84,7 @@ export const Logo = () => {
   return (
     <Link
       href="#"
-      className="font-normal flex space-x-2 items-center text-sm text-black py-1 relative z-20"
+      className="font-normal ml-0.5 flex space-x-2 items-center text-sm text-black py-1 relative z-20"
     >
       <div className="h-5 w-6 bg-black dark:bg-white rounded-br-lg rounded-tr-sm rounded-tl-lg rounded-bl-sm shrink-0" />
       <motion.span
