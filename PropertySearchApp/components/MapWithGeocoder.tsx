@@ -4,13 +4,14 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 
 import CITIES from '../lib/cities.json';
+import BUS_STOPS from '../lib/bus_stops.json';
 import * as turf from '@turf/turf';
 import type { Feature, FeatureCollection } from "geojson";
 
 const accessToken = "pk.eyJ1IjoiaXNhMDAxbnR1IiwiYSI6ImNtODcxeHh6ZjBhcGMybG9wZ3FmMngxbngifQ.YkJNn0Bc-dG1KyjCh2tRGQ";
 const initialCenter = {lng: -74.5, lat: 40}
 
-// Function to create a circle polygon
+// Function to create dynamic circle polygon for the center of the map
 const createGeoJSONCircle = (center: [number, number], radiusInKm: number, points = 64): FeatureCollection => {
   const coordinates: [number, number][] = [];
   const distanceX = radiusInKm / (111.32 * Math.cos((center[1] * Math.PI) / 180)); // Adjust for latitude
@@ -47,15 +48,29 @@ export default function MapWithGeocoder() {
   const [inputValue, setInputValue] = useState("");
   const [radiusInput, setRadiusInput] = useState(100); // In kilometres
   const [centerPoint, setCentrePoint] = useState(turf.point([initialCenter.lng, initialCenter.lat]));
+  const [isBusStopsSelected, setIsBusStopsSelected] = useState(true);
 
 
-  const nearbyMarkers = CITIES.filter(marker => {
-      const markerPoint = turf.point([marker.longitude, marker.latitude]);
-      const distance = turf.distance(centerPoint, markerPoint, { units: 'meters' });
-      return distance <= radiusInput * 1000;
-  });
+  // Filtering of all markers (cities, bus stops) to be shown (that are within the specified radius)
+  const nearbyCities = CITIES.filter(marker => 
+    turf.distance(centerPoint, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= radiusInput * 1000
+  );
+  
+  const nearbyBusStops = () => {
+    if (!isBusStopsSelected) return [];
+    return BUS_STOPS.filter(marker => 
+      turf.distance(centerPoint, turf.point([marker.Longitude, marker.Latitude]), { units: 'meters' }) <= radiusInput * 1000
+    )
+  };
+  
 
-  console.log('Nearby markers:', nearbyMarkers);
+  // const nearbyMarkers = CITIES.filter(marker => {
+  //     const markerPoint = turf.point([marker.longitude, marker.latitude]);
+  //     const distance = turf.distance(centerPoint, markerPoint, { units: 'meters' });
+  //     return distance <= radiusInput * 1000;
+  // });
+
+  // console.log('Nearby markers:', nearbyMarkers);
 
   if (mapInstanceRef.current) {
     const map = mapInstanceRef.current;
@@ -79,27 +94,46 @@ export default function MapWithGeocoder() {
         }
       });
 
-      // Add the circle layer (for points)
+      // (Dummy data) Add the circle layer (for points)
       map.addLayer({
-        id: 'nearby-markers',
+        id: 'nearby-cities',
         type: 'circle',
         source: 'property-map',
         paint: {
-          'circle-radius': 12, // Adjust size
-          'circle-color': '#ff5733', // Change color
+          'circle-radius': 10,
+          'circle-color': '#ff5733', // Orange-red for cities
           'circle-stroke-width': 2,
           'circle-stroke-color': '#f7d7d0',
           'circle-opacity': 0.8
         },
-        filter: ["==", "type", "marker"] // ✅ Only show markers, not the circle perimeter points
+        filter: ["==", "type", "city"] // ✅ Only show city markers
+      });
+
+      // (Conditional) Add the bus stops layer, this layer only added when checkbox is selected
+      map.addLayer({
+        id: "nearby-busstops",
+        type: "symbol",
+        source: "property-map",
+        layout: {
+          "icon-image": "bus-stop-icon", // Use custom SVG
+          "icon-size": 0.5, // Adjust icon size
+          "icon-anchor": "bottom", // Adjust position
+          "text-field": ["get", "name"], // Show bus stop name
+          "text-offset": [0, 1.5],
+          "text-size": 10
+        },
+        paint: {
+          "text-color": "#ffffff"
+        },
+        filter: ["==", "type", "bus_stop"] // ✅ Only show bus stops
       });
     }
 
     // Click event to show a popup
-    map.on('click', 'nearby-markers', (e) => {
+    map.on('click', 'nearby-cities', (e) => {
       const coordinates = (e.features![0].geometry as any).coordinates.slice();
       const properties = e.features![0].properties as any;
-  
+    
       new mapboxgl.Popup()
         .setLngLat(coordinates)
         .setHTML(`
@@ -109,6 +143,21 @@ export default function MapWithGeocoder() {
         `)
         .addTo(map);
     });
+    
+    map.on('click', 'nearby-busstops', (e) => {
+      const coordinates = (e.features![0].geometry as any).coordinates.slice();
+      const properties = e.features![0].properties as any;
+    
+      new mapboxgl.Popup()
+        .setLngLat(coordinates)
+        .setHTML(`
+          <h3>${properties.name}</h3>
+          <h3>${properties.description}</h3>
+          <h3>${properties.street_name}</h3>
+        `)
+        .addTo(map);
+    });
+    
   }
   
   
@@ -133,6 +182,7 @@ export default function MapWithGeocoder() {
       setMapLoaded(true);
     });
 
+    // Event listener #1: When the camera moves
     mapInstanceRef.current.on("moveend", () => {
       if (!mapInstanceRef.current) return;
 
@@ -146,30 +196,52 @@ export default function MapWithGeocoder() {
   
   }, []);
 
+  // Event listener #2: When the radius input changes
   useEffect(() => {
     if (!mapInstanceRef.current) return;
   
     const map = mapInstanceRef.current;
     const center = map.getCenter();
   
+    // Load custom bus stop icon
+    if (!map.hasImage("bus-stop-icon")) {
+      map.loadImage("/bus-stop-marker-5.png", (error, image) => {
+        if (error || !image) return;
+        map.addImage("bus-stop-icon", image);
+      });
+    }
+  
+    // ✅ Call function to get the array
+    const busStopsData = nearbyBusStops(); 
+  
     const geojsonData: FeatureCollection = {
       type: 'FeatureCollection',
       features: [
-        // Only one circle polygon
+        // Circle polygon
         createGeoJSONCircle([center.lng, center.lat], radiusInput).features[0],
   
-        // Add filtered unique markers
-        ...Array.from(new Map(nearbyMarkers.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(city => ({
-          type: 'Feature' as const,
-          geometry: {
-            type: 'Point',
-            coordinates: [city.longitude, city.latitude]
-          },
+        // Unique city markers
+        ...Array.from(new Map(nearbyCities.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(city => ({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [city.longitude, city.latitude] },
           properties: {
             name: `${city.city}, ${city.state}`,
             population: city.population,
             image: city.image,
-            type: 'marker' // Helps filtering
+            type: 'city'
+          }
+        }) as Feature),
+  
+        // ✅ Now correctly using the function result as an array
+        ...Array.from(new Map(busStopsData.map(m => [`${m.Latitude},${m.Longitude}`, m])).values()).map(busStop => ({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [busStop.Longitude, busStop.Latitude] },
+          properties: {
+            name: `Bus Stop: ${busStop.BusStopCode}`,
+            description: `Description: ${busStop.Description}`,
+            street_name: `Street: ${busStop.RoadName}`,
+            icon: "bus-stop-icon",
+            type: "bus_stop"
           }
         }) as Feature)
       ]
@@ -179,20 +251,9 @@ export default function MapWithGeocoder() {
     if (source) {
       source.setData(geojsonData);
     }
-  }, [radiusInput, nearbyMarkers]);
+  }, [radiusInput, nearbyCities, isBusStopsSelected]); // ✅ Depend on `isBusStopsSelected`
   
   
-
-  // useEffect(() => {
-  //   if (!mapInstanceRef.current) return;
-  
-  //   const center = mapInstanceRef.current.getCenter();
-  //   const source = mapInstanceRef.current.getSource('property-map') as mapboxgl.GeoJSONSource;
-    
-  //   if (source) {
-  //     source.setData(createGeoJSONCircle([center.lng, center.lat], radiusInput));
-  //   }
-  // }, [radiusInput]); // Runs whenever radiusInput changes
 
   return (
     <>
