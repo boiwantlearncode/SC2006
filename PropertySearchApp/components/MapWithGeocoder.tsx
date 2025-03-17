@@ -5,8 +5,20 @@ import "mapbox-gl/dist/mapbox-gl.css";
 
 import CITIES from '../lib/cities.json';
 import BUS_STOPS from '../lib/bus_stops.json';
+import CARPARKS from '../lib/carparks.json';
+// import CHILDCARE from '../lib/ChildCareServices.geojson';
+// import CHILDCARE_SERVICES from '../lib/childcare_services.json';
+import CHILDCARE_SERVICES from '../lib/childcare_services_flattened.json';
 import * as turf from '@turf/turf';
 import type { Feature, FeatureCollection } from "geojson";
+
+// import proj4 from "proj4";
+
+// // Define SVY21 to WGS84 projection
+// const svy21ToWGS84 = proj4(
+//   "EPSG:3414", // SVY21 (Singapore TM)
+//   "EPSG:4326"  // WGS84
+// );
 
 const accessToken = "pk.eyJ1IjoiaXNhMDAxbnR1IiwiYSI6ImNtODcxeHh6ZjBhcGMybG9wZ3FmMngxbngifQ.YkJNn0Bc-dG1KyjCh2tRGQ";
 const initialCenter = {lng: -74.5, lat: 40}
@@ -46,10 +58,13 @@ export default function MapWithGeocoder() {
   const mapInstanceRef = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [inputValue, setInputValue] = useState("");
-  const [radiusInput, setRadiusInput] = useState(100); // In kilometres
+  const [radiusInput, setRadiusInput] = useState(10); // In kilometres
   const [centerPoint, setCentrePoint] = useState(turf.point([initialCenter.lng, initialCenter.lat]));
+  
+  // Filter options
   const [isBusStopsSelected, setIsBusStopsSelected] = useState(true);
-
+  const [isCarparksSelected, setIsCarparksSelected] = useState(true);
+  const [isChildcareSelected, setIsChildcareSelected] = useState(true);
 
   // Filtering of all markers (cities, bus stops) to be shown (that are within the specified radius)
   const nearbyCities = CITIES.filter(marker => 
@@ -63,14 +78,28 @@ export default function MapWithGeocoder() {
     )
   };
   
+  const nearbyCarparks = () => {
+    if (!isCarparksSelected) return [];
+    return CARPARKS.filter(marker => 
+      turf.distance(centerPoint, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= radiusInput * 1000
+    )
+  };
 
-  // const nearbyMarkers = CITIES.filter(marker => {
-  //     const markerPoint = turf.point([marker.longitude, marker.latitude]);
-  //     const distance = turf.distance(centerPoint, markerPoint, { units: 'meters' });
-  //     return distance <= radiusInput * 1000;
-  // });
+  const nearbyChildcare = () => {
+    if (!isChildcareSelected) return [];
+    return CHILDCARE_SERVICES.filter(marker => 
+      turf.distance(centerPoint, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= radiusInput * 1000
+    )
+  }
 
-  // console.log('Nearby markers:', nearbyMarkers);
+  // const nearbyChildcareServices = () => {
+  //   if (!isChildcareSelected) return [];
+  //   return CHILDCARE.features.filter(feature => {
+  //       const [longitude, latitude] = feature.geometry.coordinates;
+  //       return turf.distance(centerPoint, turf.point([longitude, latitude]), { units: 'meters' }) <= radiusInput * 1000;
+  //   });
+  // };
+
 
   if (mapInstanceRef.current) {
     const map = mapInstanceRef.current;
@@ -111,7 +140,7 @@ export default function MapWithGeocoder() {
 
       // (Conditional) Add the bus stops layer, this layer only added when checkbox is selected
       map.addLayer({
-        id: "nearby-busstops",
+        id: "nearby-bus-stops",
         type: "symbol",
         source: "property-map",
         layout: {
@@ -127,6 +156,69 @@ export default function MapWithGeocoder() {
         },
         filter: ["==", "type", "bus_stop"] // ✅ Only show bus stops
       });
+
+      // (Conditional) Add the carparks layer, this layer only added when checkbox is selected
+      map.addLayer({
+        id: "nearby-carparks",
+        type: "symbol",
+        source: "property-map",
+        layout: {
+          "icon-image": "carpark-icon", // Dynamic icon assignment
+          "icon-size": 0.5, // Adjust size
+          "icon-anchor": "bottom",
+          "text-field": ["get", "id"], // Show ID as label
+          "text-offset": [0, 1.5],
+          "text-size": 10
+        },
+        paint: {
+          "text-color": "#ffffff"
+        },
+        filter: ["==", "type", "carpark"] // ✅ Only show carparks
+      });
+
+
+      // (Conditional) Add the childcare services layer, this layer only added when checkbox is selected
+      map.addLayer({
+        id: "nearby-childcare",
+        type: "symbol",
+        source: "property-map",
+        layout: {
+          "icon-image": "childcare-icon", // Dynamic icon assignment
+          "icon-size": 0.5, // Adjust size
+          "icon-anchor": "bottom",
+          "text-field": "Childcare", // Show ID as label
+          "text-offset": [0, 1.5],
+          "text-size": 10
+        },
+        paint: {
+          "text-color": "#ffffff"
+        },
+        filter: ["==", "type", "childcare"] // ✅ Only show childcare
+      });
+
+      // map.addLayer({
+      //   id: "nearby-childcare",
+      //   type: "symbol",
+      //   source: {
+      //       type: "geojson",
+      //       data: {
+      //           type: "FeatureCollection",
+      //           features: nearbyChildcareServices() // Filtered childcare centers
+      //       }
+      //   },
+      //   layout: {
+      //       "icon-image": "childcare-icon",
+      //       "icon-size": 0.5,
+      //       "icon-anchor": "bottom",
+      //       "text-field": ["get", "name"],
+      //       "text-offset": [0, 1.5],
+      //       "text-size": 10
+      //   },
+      //   paint: {
+      //       "text-color": "#ffffff"
+      //   }
+      // });
+    
     }
 
     // Click event to show a popup
@@ -144,19 +236,50 @@ export default function MapWithGeocoder() {
         .addTo(map);
     });
     
-    map.on('click', 'nearby-busstops', (e) => {
+    map.on('click', 'nearby-bus-stops', (e) => {
       const coordinates = (e.features![0].geometry as any).coordinates.slice();
       const properties = e.features![0].properties as any;
     
       new mapboxgl.Popup()
         .setLngLat(coordinates)
         .setHTML(`
+          <h3><strong>Bus Stop</strong></h3>
           <h3>${properties.name}</h3>
           <h3>${properties.description}</h3>
           <h3>${properties.street_name}</h3>
         `)
         .addTo(map);
     });
+    
+    map.on('click', 'nearby-carparks', (e) => {
+      const coordinates = (e.features![0].geometry as any).coordinates.slice();
+      const properties = e.features![0].properties as any;
+    
+      new mapboxgl.Popup()
+        .setLngLat(coordinates)
+        .setHTML(`
+          <h3><strong>Carpark</strong></h3>
+          <h3>${properties.id}</h3>
+          <h3>${properties.address}</h3>
+          <h3>${properties.carpark_type}</h3>
+        `)
+        .addTo(map);
+    });
+
+    map.on('click', 'nearby-childcare', (e) => {
+      const coordinates = (e.features![0].geometry as any).coordinates.slice();
+      const properties = e.features![0].properties as any;
+  
+      new mapboxgl.Popup()
+        .setLngLat(coordinates)
+        .setHTML(`
+          <h3><strong>Child Care Services</strong></h3>
+          <h3>${properties.name}</h3>
+          <h3>${properties.street_name}</h3>
+        `)
+        .addTo(map);
+    });
+  
     
   }
   
@@ -205,14 +328,30 @@ export default function MapWithGeocoder() {
   
     // Load custom bus stop icon
     if (!map.hasImage("bus-stop-icon")) {
-      map.loadImage("/bus-stop-marker-5.png", (error, image) => {
+      map.loadImage("/bus-stop-marker.png", (error, image) => {
         if (error || !image) return;
         map.addImage("bus-stop-icon", image);
+      });
+    }
+    // Load custom parking icon
+    if (!map.hasImage("carpark-icon")) {
+      map.loadImage("/parking-marker.png", (error, image) => {
+        if (error || !image) return;
+        map.addImage("carpark-icon", image);
+      });
+    }
+    // Load custom childcare icon
+    if (!map.hasImage("childcare-icon")) {
+      map.loadImage("/childcare-marker-2.png", (error, image) => {
+        if (error || !image) return;
+        map.addImage("childcare-icon", image);
       });
     }
   
     // ✅ Call function to get the array
     const busStopsData = nearbyBusStops(); 
+    const carparksData = nearbyCarparks(); 
+    const childcareData = nearbyChildcare(); 
   
     const geojsonData: FeatureCollection = {
       type: 'FeatureCollection',
@@ -237,13 +376,40 @@ export default function MapWithGeocoder() {
           type: "Feature",
           geometry: { type: "Point", coordinates: [busStop.Longitude, busStop.Latitude] },
           properties: {
-            name: `Bus Stop: ${busStop.BusStopCode}`,
-            description: `Description: ${busStop.Description}`,
-            street_name: `Street: ${busStop.RoadName}`,
+            name: `${busStop.BusStopCode}`,
+            description: `${busStop.Description}`,
+            street_name: `${busStop.RoadName}`,
             icon: "bus-stop-icon",
             type: "bus_stop"
           }
+        }) as Feature),
+
+        // ✅ Now correctly using the function result as an array
+        ...Array.from(new Map(carparksData.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(carpark => ({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [carpark.longitude, carpark.latitude] },
+          properties: {
+            id: `${carpark.car_park_no}`,
+            address: `${carpark.address}`,
+            carpark_type: `${carpark.car_park_type}`,
+            icon: "bus-stop-icon",
+            type: "carpark"
+          }
+        }) as Feature),
+
+        // ✅ Now correctly using the function result as an array
+        ...Array.from(new Map(childcareData.map(m => [`${m.longitude},${m.latitude}`, m])).values()).map(childcare => ({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [childcare.longitude, childcare.latitude] },
+          properties: {
+            name: `${childcare.NAME}`,
+            description: `${childcare.DESCRIPTION}`,
+            street_name: `${childcare.ADDRESSSTREETNAME}`,
+            icon: "bus-stop-icon",
+            type: "childcare"
+          }
         }) as Feature)
+
       ]
     };
   
@@ -251,7 +417,7 @@ export default function MapWithGeocoder() {
     if (source) {
       source.setData(geojsonData);
     }
-  }, [radiusInput, nearbyCities, isBusStopsSelected]); // ✅ Depend on `isBusStopsSelected`
+  }, [radiusInput, nearbyCities, isBusStopsSelected, isCarparksSelected, isChildcareSelected]); // ✅ Depend on `isBusStopsSelected`
   
   
 
