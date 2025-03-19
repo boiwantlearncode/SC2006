@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import MainTemplate from '@/components/MainTemplate';
-import { Input } from '@mantine/core';
 // Using Mapbox
 import Map, {
   Marker,

@@ -9,9 +9,11 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@mantine/core": "^7.17.1",
-    "@mantine/hooks": "^7.17.1",
+    "@heroui/react": "^2.7.6-beta.2",
+    "@mantine/core": "^7.17.2",
+    "@mantine/hooks": "^7.17.2",
     "@mapbox/search-js-react": "^1.0.0",
+    "@radix-ui/react-checkbox": "^1.1.4",
     "@tabler/icons-react": "^3.31.0",
     "@turf/turf": "^7.2.0",
     "@types/geojson": "^7946.0.16",
@@ -34,6 +36,9 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "postcss": "^8.5.3",
+    "postcss-preset-mantine": "^1.17.0",
+    "postcss-simple-vars": "^7.0.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

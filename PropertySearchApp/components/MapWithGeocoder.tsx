@@ -3,31 +3,22 @@ import { SearchBox } from "@mapbox/search-js-react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 
-import CITIES from '../lib/cities.json';
+import PROPERTIES from '../lib/properties.json';
 import BUS_STOPS from '../lib/bus_stops.json';
 import CARPARKS from '../lib/carparks.json';
-// import CHILDCARE from '../lib/ChildCareServices.geojson';
-// import CHILDCARE_SERVICES from '../lib/childcare_services.json';
 import CHILDCARE_SERVICES from '../lib/childcare_services_flattened.json';
 import * as turf from '@turf/turf';
-import type { Feature, FeatureCollection } from "geojson";
-
-// import proj4 from "proj4";
-
-// // Define SVY21 to WGS84 projection
-// const svy21ToWGS84 = proj4(
-//   "EPSG:3414", // SVY21 (Singapore TM)
-//   "EPSG:4326"  // WGS84
-// );
+import type { Feature, FeatureCollection, Point } from "geojson";
+import SearchFilter from "@/components/SearchFilter";
 
 const accessToken = "pk.eyJ1IjoiaXNhMDAxbnR1IiwiYSI6ImNtODcxeHh6ZjBhcGMybG9wZ3FmMngxbngifQ.YkJNn0Bc-dG1KyjCh2tRGQ";
-const initialCenter = {lng: -74.5, lat: 40}
+const initialCenter = {lng: 103.8198, lat: 1.3521}
 
 // Function to create dynamic circle polygon for the center of the map
-const createGeoJSONCircle = (center: [number, number], radiusInKm: number, points = 64): FeatureCollection => {
+const createGeoJSONCircle = (center: [number, number], radiusInMetres: number, points = 64): FeatureCollection => {
   const coordinates: [number, number][] = [];
-  const distanceX = radiusInKm / (111.32 * Math.cos((center[1] * Math.PI) / 180)); // Adjust for latitude
-  const distanceY = radiusInKm / 110.574; // Adjust for longitude
+  const distanceX = (radiusInMetres / 1000) / (111.32 * Math.cos((center[1] * Math.PI) / 180)); // Adjust for latitude
+  const distanceY = (radiusInMetres / 1000) / 110.574; // Adjust for longitude
 
   for (let i = 0; i < points; i++) {
     const angle = (i * 360) / points;
@@ -58,47 +49,63 @@ export default function MapWithGeocoder() {
   const mapInstanceRef = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [inputValue, setInputValue] = useState("");
-  const [radiusInput, setRadiusInput] = useState(10); // In kilometres
+  const [radiusInput, setRadiusInput] = useState(3000); // In metres
+  const [busStopRadius, setBusStopRadius] = useState(800); // In metres
+  const [carparkRadius, setCarparkRadius] = useState(1000); // In metres
+  const [childcareRadius, setChildcareRadius] = useState(1000); // In metres
+  const [busStopQuantity, setBusStopQuantity] = useState(5); 
+  const [carparkQuantity, setCarparkQuantity] = useState(5); 
+  const [childcareQuantity, setChildcareQuantity] = useState(5);
   const [centerPoint, setCentrePoint] = useState(turf.point([initialCenter.lng, initialCenter.lat]));
   
   // Filter options
-  const [isBusStopsSelected, setIsBusStopsSelected] = useState(true);
-  const [isCarparksSelected, setIsCarparksSelected] = useState(true);
-  const [isChildcareSelected, setIsChildcareSelected] = useState(true);
+  const [isBusStopsSelected, setIsBusStopsSelected] = useState(false);
+  const [isCarparksSelected, setIsCarparksSelected] = useState(false);
+  const [isChildcareSelected, setIsChildcareSelected] = useState(false);
 
   // Filtering of all markers (cities, bus stops) to be shown (that are within the specified radius)
-  const nearbyCities = CITIES.filter(marker => 
-    turf.distance(centerPoint, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= radiusInput * 1000
+  const nearbyProperties = PROPERTIES.filter(marker => 
+    turf.distance(centerPoint, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= radiusInput
   );
   
-  const nearbyBusStops = () => {
+  const nearbyBusStops = (center: Feature<Point>) => {
     if (!isBusStopsSelected) return [];
     return BUS_STOPS.filter(marker => 
-      turf.distance(centerPoint, turf.point([marker.Longitude, marker.Latitude]), { units: 'meters' }) <= radiusInput * 1000
+      turf.distance(center.geometry.coordinates, turf.point([marker.Longitude, marker.Latitude]), { units: 'meters' }) <= radiusInput
     )
   };
   
-  const nearbyCarparks = () => {
+  const nearbyCarparks = (center: Feature<Point>) => {
     if (!isCarparksSelected) return [];
     return CARPARKS.filter(marker => 
-      turf.distance(centerPoint, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= radiusInput * 1000
+      turf.distance(center.geometry.coordinates, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= radiusInput
     )
   };
 
-  const nearbyChildcare = () => {
+  const nearbyChildcare = (center: Feature<Point>) => {
     if (!isChildcareSelected) return [];
     return CHILDCARE_SERVICES.filter(marker => 
-      turf.distance(centerPoint, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= radiusInput * 1000
+      turf.distance(center.geometry.coordinates, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= radiusInput
     )
   }
 
-  // const nearbyChildcareServices = () => {
-  //   if (!isChildcareSelected) return [];
-  //   return CHILDCARE.features.filter(feature => {
-  //       const [longitude, latitude] = feature.geometry.coordinates;
-  //       return turf.distance(centerPoint, turf.point([longitude, latitude]), { units: 'meters' }) <= radiusInput * 1000;
-  //   });
-  // };
+  const filteredProperties = nearbyProperties.filter(property => {
+    const propertyPoint = turf.point([property.longitude, property.latitude]);
+
+    const busStopsCount = BUS_STOPS.filter(busStop =>
+        turf.distance(propertyPoint, turf.point([busStop.Longitude, busStop.Latitude]), { units: 'meters' }) <= busStopRadius
+    ).length;
+
+    const carparksCount = CARPARKS.filter(carpark =>
+      turf.distance(propertyPoint, turf.point([carpark.longitude, carpark.latitude]), { units: 'meters' }) <= carparkRadius
+    ).length;
+    
+    const childcareCount = CHILDCARE_SERVICES.filter(childcare =>
+        turf.distance(propertyPoint, turf.point([childcare.longitude, childcare.latitude]), { units: 'meters' }) <= childcareRadius
+    ).length;
+
+    return busStopsCount >= busStopQuantity && childcareCount >= childcareQuantity && carparksCount >= carparkQuantity;
+});
 
 
   if (mapInstanceRef.current) {
@@ -125,7 +132,7 @@ export default function MapWithGeocoder() {
 
       // (Dummy data) Add the circle layer (for points)
       map.addLayer({
-        id: 'nearby-cities',
+        id: 'nearby-properties',
         type: 'circle',
         source: 'property-map',
         paint: {
@@ -135,7 +142,7 @@ export default function MapWithGeocoder() {
           'circle-stroke-color': '#f7d7d0',
           'circle-opacity': 0.8
         },
-        filter: ["==", "type", "city"] // ✅ Only show city markers
+        filter: ["==", "type", "property"] // ✅ Only show city markers
       });
 
       // (Conditional) Add the bus stops layer, this layer only added when checkbox is selected
@@ -195,43 +202,21 @@ export default function MapWithGeocoder() {
         },
         filter: ["==", "type", "childcare"] // ✅ Only show childcare
       });
-
-      // map.addLayer({
-      //   id: "nearby-childcare",
-      //   type: "symbol",
-      //   source: {
-      //       type: "geojson",
-      //       data: {
-      //           type: "FeatureCollection",
-      //           features: nearbyChildcareServices() // Filtered childcare centers
-      //       }
-      //   },
-      //   layout: {
-      //       "icon-image": "childcare-icon",
-      //       "icon-size": 0.5,
-      //       "icon-anchor": "bottom",
-      //       "text-field": ["get", "name"],
-      //       "text-offset": [0, 1.5],
-      //       "text-size": 10
-      //   },
-      //   paint: {
-      //       "text-color": "#ffffff"
-      //   }
-      // });
-    
     }
 
     // Click event to show a popup
-    map.on('click', 'nearby-cities', (e) => {
+    map.on('click', 'nearby-properties', (e) => {
       const coordinates = (e.features![0].geometry as any).coordinates.slice();
       const properties = e.features![0].properties as any;
     
       new mapboxgl.Popup()
         .setLngLat(coordinates)
         .setHTML(`
-          <h3>${properties.name}</h3>
-          <p>Population: ${properties.population}</p>
-          <img src="${properties.image}" width="200" alt="${properties.name}">
+          <h3>${properties.title}</h3>
+          <p>${properties.address}</p>
+          <p>Price: ${properties.price}</p>
+          <p>Type: ${properties.property_type}</p>
+          <p>Contact agent ${properties.agent}</p>
         `)
         .addTo(map);
     });
@@ -279,8 +264,6 @@ export default function MapWithGeocoder() {
         `)
         .addTo(map);
     });
-  
-    
   }
   
   
@@ -291,8 +274,12 @@ export default function MapWithGeocoder() {
     mapInstanceRef.current = new mapboxgl.Map({
       container: mapContainerRef.current, // container ID
       center: [initialCenter.lng, initialCenter.lat], // starting position [lng, lat]
-      zoom: 9, // starting zoom
-      style: "mapbox://styles/mapbox/dark-v9"
+      zoom: 11, // starting zoom
+      style: "mapbox://styles/mapbox/dark-v9",
+      maxBounds: [
+        [103.57, 1.15], // Southwest corner
+        [104.10, 1.50]  // Northeast corner
+      ] // Bounds for Singapore
     });
 
     
@@ -319,7 +306,6 @@ export default function MapWithGeocoder() {
   
   }, []);
 
-  // Event listener #2: When the radius input changes
   useEffect(() => {
     if (!mapInstanceRef.current) return;
   
@@ -349,29 +335,29 @@ export default function MapWithGeocoder() {
     }
   
     // ✅ Call function to get the array
-    const busStopsData = nearbyBusStops(); 
-    const carparksData = nearbyCarparks(); 
-    const childcareData = nearbyChildcare(); 
-  
-    const geojsonData: FeatureCollection = {
+    const busStopsData = nearbyBusStops(centerPoint); 
+    const carparksData = nearbyCarparks(centerPoint); 
+    const childcareData = nearbyChildcare(centerPoint); 
+    
+    const geojsonDataTemp: FeatureCollection = {
       type: 'FeatureCollection',
       features: [
-        // Circle polygon
         createGeoJSONCircle([center.lng, center.lat], radiusInput).features[0],
-  
-        // Unique city markers
-        ...Array.from(new Map(nearbyCities.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(city => ({
+        // filteredProperties
+        ...Array.from(new Map(filteredProperties.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(property => ({
           type: 'Feature',
-          geometry: { type: 'Point', coordinates: [city.longitude, city.latitude] },
+          geometry: { type: 'Point', coordinates: [property.longitude, property.latitude] },
           properties: {
-            name: `${city.city}, ${city.state}`,
-            population: city.population,
-            image: city.image,
-            type: 'city'
+            title: `${property.title}`,
+            address: `${property.address}`,
+            price: `${property.price}`,
+            property_type: `${property.property_type}`,
+            agent: `${property.agent}`,
+            type: 'property'
           }
         }) as Feature),
-  
-        // ✅ Now correctly using the function result as an array
+        
+        // nearbyBusStops
         ...Array.from(new Map(busStopsData.map(m => [`${m.Latitude},${m.Longitude}`, m])).values()).map(busStop => ({
           type: "Feature",
           geometry: { type: "Point", coordinates: [busStop.Longitude, busStop.Latitude] },
@@ -384,7 +370,7 @@ export default function MapWithGeocoder() {
           }
         }) as Feature),
 
-        // ✅ Now correctly using the function result as an array
+        // nearbyCarparks
         ...Array.from(new Map(carparksData.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(carpark => ({
           type: "Feature",
           geometry: { type: "Point", coordinates: [carpark.longitude, carpark.latitude] },
@@ -397,7 +383,7 @@ export default function MapWithGeocoder() {
           }
         }) as Feature),
 
-        // ✅ Now correctly using the function result as an array
+        // nearbyChildcare
         ...Array.from(new Map(childcareData.map(m => [`${m.longitude},${m.latitude}`, m])).values()).map(childcare => ({
           type: "Feature",
           geometry: { type: "Point", coordinates: [childcare.longitude, childcare.latitude] },
@@ -409,20 +395,84 @@ export default function MapWithGeocoder() {
             type: "childcare"
           }
         }) as Feature)
-
       ]
-    };
+    }
+    
+    // const busStopsData = nearbyBusStops(centerPoint); 
+    // const carparksData = nearbyCarparks(centerPoint); 
+    // const childcareData = nearbyChildcare(centerPoint); 
+    // const geojsonData: FeatureCollection = {
+    //   type: 'FeatureCollection',
+    //   features: [
+    //     // Circle polygon
+    //     createGeoJSONCircle([center.lng, center.lat], radiusInput).features[0],
+  
+    //     // nearbyProperties
+    //     ...Array.from(new Map(nearbyProperties.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(property => ({
+    //       type: 'Feature',
+    //       geometry: { type: 'Point', coordinates: [property.longitude, property.latitude] },
+    //       properties: {
+    //         title: `${property.title}`,
+    //         address: `${property.address}`,
+    //         price: `${property.price}`,
+    //         property_type: `${property.property_type}`,
+    //         agent: `${property.agent}`,
+    //         type: 'property'
+    //       }
+    //     }) as Feature),
+  
+    //     // nearbyBusStops
+    //     ...Array.from(new Map(busStopsData.map(m => [`${m.Latitude},${m.Longitude}`, m])).values()).map(busStop => ({
+    //       type: "Feature",
+    //       geometry: { type: "Point", coordinates: [busStop.Longitude, busStop.Latitude] },
+    //       properties: {
+    //         name: `${busStop.BusStopCode}`,
+    //         description: `${busStop.Description}`,
+    //         street_name: `${busStop.RoadName}`,
+    //         icon: "bus-stop-icon",
+    //         type: "bus_stop"
+    //       }
+    //     }) as Feature),
+
+    //     // nearbyCarparks
+    //     ...Array.from(new Map(carparksData.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(carpark => ({
+    //       type: "Feature",
+    //       geometry: { type: "Point", coordinates: [carpark.longitude, carpark.latitude] },
+    //       properties: {
+    //         id: `${carpark.car_park_no}`,
+    //         address: `${carpark.address}`,
+    //         carpark_type: `${carpark.car_park_type}`,
+    //         icon: "bus-stop-icon",
+    //         type: "carpark"
+    //       }
+    //     }) as Feature),
+
+    //     // nearbyChildcare
+    //     ...Array.from(new Map(childcareData.map(m => [`${m.longitude},${m.latitude}`, m])).values()).map(childcare => ({
+    //       type: "Feature",
+    //       geometry: { type: "Point", coordinates: [childcare.longitude, childcare.latitude] },
+    //       properties: {
+    //         name: `${childcare.NAME}`,
+    //         description: `${childcare.DESCRIPTION}`,
+    //         street_name: `${childcare.ADDRESSSTREETNAME}`,
+    //         icon: "bus-stop-icon",
+    //         type: "childcare"
+    //       }
+    //     }) as Feature)
+
+    //   ]
+    // };
   
     const source = map.getSource('property-map') as mapboxgl.GeoJSONSource;
     if (source) {
-      source.setData(geojsonData);
+      source.setData(geojsonDataTemp);
     }
-  }, [radiusInput, nearbyCities, isBusStopsSelected, isCarparksSelected, isChildcareSelected]); // ✅ Depend on `isBusStopsSelected`
+  }, [radiusInput, nearbyProperties, isBusStopsSelected, isCarparksSelected, isChildcareSelected]); // ✅ Depend on `isBusStopsSelected`
   
   
 
   return (
-    <>
+    <div className="flex flex-col h-full w-full">
       {/* @ts-ignore */}
       <SearchBox
         accessToken={accessToken}
@@ -432,11 +482,22 @@ export default function MapWithGeocoder() {
         onChange={(d) => {
           setInputValue(d);
         }}
+        options={{
+          country: "SG",
+        }}
         marker
       />
-      <input type="number" name="radius" id="radius" placeholder="radius" value={radiusInput}   onChange={(e) => setRadiusInput(Number(e.target.value) || 0)} className="text-white"  />
-      <div id="map-container" ref={mapContainerRef} className="h-full w-full border rounded-lg" />
-    </>
+      <input type="number" name="radius" id="radius" placeholder="radius" value={radiusInput} onChange={(e) => setRadiusInput(Number(e.target.value) || 0)} className="text-white"  />
+      {/* <SearchFilter></SearchFilter> */}
+
+      <p className="text-white">Here are the properties that meet the criteria of having</p>
+      <ul className="text-white">
+        <li>{busStopQuantity} bus stops within {busStopRadius}m</li>
+        <li>{carparkQuantity} carparks within {carparkRadius}m</li>
+        <li>{childcareQuantity} childcare centres within {childcareRadius}m</li>
+      </ul>
+      <div id="map-container" ref={mapContainerRef} className="h-3/4 w-4xl border rounded-lg" />
+    </div>
   );
 }
 

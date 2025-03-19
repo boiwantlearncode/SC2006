@@ -28,12 +28,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" {...mantineHtmlProps}>
+    // <html lang="en" {...mantineHtmlProps}>
+    <html lang="en" className="dark">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        {/* Leaving this here, but might not be using mantine */}
         <MantineProvider theme={theme}>
           {children}
         </MantineProvider>
+        {/* <Providers>
+          {children}
+        </Providers> */}
       </body>
     </html>
   );
