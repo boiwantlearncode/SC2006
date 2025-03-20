@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, MouseEvent } from "react";
 import { SearchBox } from "@mapbox/search-js-react";
 import mapboxgl, { LngLatLike } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -10,6 +10,9 @@ import CHILDCARE_SERVICES from '../lib/childcare_services_flattened.json';
 import * as turf from '@turf/turf';
 import type { Feature, FeatureCollection, Point } from "geojson";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Bookmark } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { PropertyType } from "@/lib/types/PropertyType";
 
 const accessToken = "pk.eyJ1IjoiaXNhMDAxbnR1IiwiYSI6ImNtODcxeHh6ZjBhcGMybG9wZ3FmMngxbngifQ.YkJNn0Bc-dG1KyjCh2tRGQ";
 const initialCenter = {lng: 103.4198, lat: 1.3421}
@@ -119,7 +122,7 @@ export default function MapWithGeocoder({
     return busStopsCount >= busStopQuantity && childcareCount >= childcareQuantity && carparksCount >= carparkQuantity;
   });
 
-  const gotoProperty = (property: { title: string; address: string; price: string; agent: string; property_type: string; rating: null; latitude: number; longitude: number; } | { title: string; address: null; price: string; agent: string; property_type: string; rating: null; latitude: number; longitude: number; } | { title: string; address: string; price: string; agent: null; property_type: string; rating: null; latitude: number; longitude: number; } | { title: string; address: null; price: string; agent: string; property_type: null; rating: null; latitude: number; longitude: number; } | { title: string; address: string; price: string; agent: string; property_type: null; rating: null; latitude: number; longitude: number; } | { title: string; address: null; price: string; agent: null; property_type: null; rating: null; latitude: number; longitude: number; }) => {
+  const gotoProperty = (property: PropertyType) => {
     
     if (mapInstanceRef.current) {
       const coordinates: LngLatLike = [property.longitude, property.latitude]
@@ -139,6 +142,32 @@ export default function MapWithGeocoder({
           </div>
         `)
         .addTo(mapInstanceRef.current);
+    }
+  }
+
+  const saveProperty = (e: React.MouseEvent<HTMLButtonElement>, property: PropertyType) => {
+    e.stopPropagation() // Prevent triggering the card click
+    // localStorage.clear();
+    const currentSavedListings = localStorage.getItem("savedListings")
+
+    if (!currentSavedListings) {
+      const newSavedListings = {
+        [property.id]: property
+      }
+      localStorage.setItem("savedListings", JSON.stringify(newSavedListings))
+      console.log('Successfully created saved listings.')
+    } else {
+      if (property.id in JSON.parse(currentSavedListings)) {
+        console.log('Property has already been saved.')
+      } else {
+        const newSavedListings = {
+          ...JSON.parse(currentSavedListings), 
+          [property.id]: property
+        }
+        localStorage.setItem("savedListings", JSON.stringify(newSavedListings))
+        console.log('Successfully added new saved listing.')
+      }
+      console.log(JSON.parse(currentSavedListings))
     }
   }
 
@@ -195,7 +224,7 @@ export default function MapWithGeocoder({
           "icon-size": 0.4, // Adjust icon size
           "icon-anchor": "bottom", // Adjust position
           "text-field": ["get", "name"], // Show bus stop name
-          "text-offset": [0, 1.5],
+          "text-offset": [0, 1.2],
           "text-size": 10
         },
         paint: {
@@ -214,7 +243,7 @@ export default function MapWithGeocoder({
           "icon-size": 0.4, // Adjust size
           "icon-anchor": "bottom",
           "text-field": ["get", "id"], // Show ID as label
-          "text-offset": [0, 1.5],
+          "text-offset": [0, 1.2],
           "text-size": 10
         },
         paint: {
@@ -234,7 +263,7 @@ export default function MapWithGeocoder({
           "icon-size": 0.4, // Adjust size
           "icon-anchor": "bottom",
           "text-field": "Childcare", // Show ID as label
-          "text-offset": [0, 1.5],
+          "text-offset": [0, 1.2],
           "text-size": 10
         },
         paint: {
@@ -524,7 +553,6 @@ export default function MapWithGeocoder({
     }
   }, [causeRerender, nearbyProperties]); // ✅ Depend on `isBusStopsSelected`
   
-  
 
   return (
     <div className="flex flex-col h-full w-full gap-4">
@@ -555,11 +583,26 @@ export default function MapWithGeocoder({
             {filteredProperties.length} properties match your criteria
           </p>
           <div className="space-y-4">
-            {filteredProperties.map((property, index) => (
-              <div key={index} className="p-3 border rounded-lg hover:bg-muted cursor-pointer" onClick={() => gotoProperty(property)}>
+            {filteredProperties.map((property) => (
+            <div
+              key={property.id}
+              className="p-3 border rounded-lg hover:bg-muted cursor-pointer flex justify-between items-center"
+              onClick={() => gotoProperty(property)}
+            >
+              <div>
                 <div className="font-medium">{property.title}</div>
                 <div className="text-sm text-muted-foreground">{property.price}</div>
               </div>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={(e) => saveProperty(e, property)}
+                className="h-8 w-8"
+                aria-label="Save property"
+              >
+                <Bookmark className="h-4 w-4" />
+              </Button>
+            </div>
             ))}
           </div>
         </CardContent>

@@ -9,12 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { MapPin, Bus, Car, Baby } from "lucide-react"
 import MapWithGeocoder from "./MapWithGeocoder"
-
-// // Dynamically import the Map component to avoid SSR issues with Leaflet
-// const PropertyMap = dynamic(() => import("@/components/property-map"), {
-//   ssr: false,
-//   loading: () => <div className="w-full h-[600px] bg-muted flex items-center justify-center">Loading Map...</div>,
-// })
+import { PropertyType } from "@/lib/types/PropertyType"
 
 export default function Home() {
   // Filter criteria state and their default values
@@ -26,9 +21,6 @@ export default function Home() {
   const [childcareRadius, setChildcareRadius] = useState(1)
   const [childcareQuantity, setchildcareQuantity] = useState(1)
   const [causeRerender, setCauseRerender] = useState(false)
-
-  // Filtered properties state
-  const [filteredProperties, setFilteredProperties] = useState<{ id: number; name: string; lat: number; lng: number; price: string }[]>([])
 
   useEffect(() => {
     console.log(causeRerender)
