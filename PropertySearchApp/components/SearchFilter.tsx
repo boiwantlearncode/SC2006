@@ -1,15 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import dynamic from "next/dynamic"
 import { Slider } from "@/components/ui/slider"
 import { Label } from "@/components/ui/label"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { MapPin, Bus, Car, Baby } from "lucide-react"
 import MapWithGeocoder from "./MapWithGeocoder"
-import { PropertyType } from "@/lib/types/PropertyType"
 
 export default function Home() {
   // Filter criteria state and their default values

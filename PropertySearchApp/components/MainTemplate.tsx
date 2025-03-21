@@ -1,5 +1,7 @@
-import React, { useState } from "react";
-import { Sidebar, SidebarBody, SidebarLink } from "@/components/ui/sidebar";
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Sidebar, SidebarBody, SidebarProfileButton, SidebarLink } from "@/components/ui/sidebar";
 import {
   IconHome,
   IconBookmark,
@@ -9,12 +11,35 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabaseClient";
 
 interface MainTemplateProps {
   children: React.ReactNode;
 }
 
 export default function MainTemplate({children}: MainTemplateProps) {
+  const [open, setOpen] = useState(false);
+  const [username, setUsername] = useState('Guest');
+
+  const handleLogout = async () => {
+    console.log("calling logout")
+    await supabase.auth.signOut();
+    setUsername('Guest');
+  };
+
+  useEffect(() => {
+    const checkUser = async () => {
+      const { data } = await supabase.auth.getUser();
+      if (data.user && data.user.email) {
+        setUsername(data.user.email)
+      } else {
+        setUsername('Guest')
+      }
+    };
+  
+    checkUser();
+  });
+
   const links = [
     {
       label: "Home",
@@ -30,15 +55,15 @@ export default function MainTemplate({children}: MainTemplateProps) {
         <IconBookmark className="text-neutral-700 ml-1 dark:text-neutral-200 h-5 w-5 shrink-0" />
       ),
     },
-    {
-      label: "Logout",
-      href: "/logout",
-      icon: (
-        <IconLogout2 className="text-neutral-700 ml-0.5 dark:text-neutral-200 h-5 w-5 shrink-0" />
-      ),
-    },
   ];
-  const [open, setOpen] = useState(false);
+  const profile = {
+    label: "Logout",
+    onClick: handleLogout,
+    icon: (
+      <IconLogout2 className="text-neutral-700 ml-0.5 dark:text-neutral-200 h-5 w-5 shrink-0" />
+    ),
+  };
+
   return (
     <div
       className={cn(
@@ -54,12 +79,13 @@ export default function MainTemplate({children}: MainTemplateProps) {
               {links.map((link, idx) => (
                 <SidebarLink key={idx} link={link} />
               ))}
+              <SidebarProfileButton profile={profile} />
             </div>
           </div>
           <div>
             <SidebarLink
               link={{
-                label: "Obama",
+                label: username,
                 href: "#",
                 icon: (
                   <Image

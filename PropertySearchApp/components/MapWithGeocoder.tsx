@@ -146,7 +146,7 @@ export default function MapWithGeocoder({
   }
 
   const saveProperty = (e: React.MouseEvent<HTMLButtonElement>, property: PropertyType) => {
-    e.stopPropagation() // Prevent triggering the card click
+    e.stopPropagation() // Prevent triggering onClick event for parent container card 
     // localStorage.clear();
     const currentSavedListings = localStorage.getItem("savedListings")
 
@@ -169,6 +169,8 @@ export default function MapWithGeocoder({
       }
       console.log(JSON.parse(currentSavedListings))
     }
+
+    // Call insert function into Supabase user_properties
   }
 
 
@@ -412,7 +414,7 @@ export default function MapWithGeocoder({
     }
     // Load custom childcare icon
     if (!map.hasImage("childcare-icon")) {
-      map.loadImage("/childcare-marker-2.png", (error, image) => {
+      map.loadImage("/childcare-marker.png", (error, image) => {
         if (error || !image) return;
         map.addImage("childcare-icon", image);
       });

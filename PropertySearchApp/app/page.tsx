@@ -1,10 +1,21 @@
 'use client';
 
-import React from "react";
+import React, { useEffect } from "react";
 import MainTemplate from "@/components/MainTemplate";
 import SearchFilter from "@/components/SearchFilter";
+import { supabase } from "@/lib/supabaseClient";
 
 export default function HomePage() {
+  useEffect(() => {
+    // To ensure that session information is stored in localStorage after signing in
+    const checkUser = async () => {
+      const { data } = await supabase.auth.getUser();
+    };
+  
+    checkUser();
+  }, []);
+  
+
   return (
     <MainTemplate>
       <div className="flex flex-1">
