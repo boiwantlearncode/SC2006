@@ -4,7 +4,7 @@ import React from "react";
 import MainTemplate from "@/components/MainTemplate";
 import SearchFilter from "@/components/SearchFilter";
 
-export default function SavedPage() {
+export default function HomePage() {
   return (
     <MainTemplate>
       <div className="flex flex-1">

@@ -34,9 +34,6 @@ export default function RootLayout({
         <MantineProvider theme={theme}>
           {children}
         </MantineProvider>
-        {/* <Providers>
-          {children}
-        </Providers> */}
       </body>
     </html>
   );
