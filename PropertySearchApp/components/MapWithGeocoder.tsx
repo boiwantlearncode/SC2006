@@ -2,6 +2,7 @@ import { useRef, useEffect, useState, MouseEvent } from "react";
 import { SearchBox } from "@mapbox/search-js-react";
 import mapboxgl, { LngLatLike } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { supabase } from "@/lib/supabaseClient";
 
 import PROPERTIES from '../lib/properties.json';
 import BUS_STOPS from '../lib/bus_stops.json';
@@ -145,34 +146,90 @@ export default function MapWithGeocoder({
     }
   }
 
-  const saveProperty = (e: React.MouseEvent<HTMLButtonElement>, property: PropertyType) => {
-    e.stopPropagation() // Prevent triggering onClick event for parent container card 
-    // localStorage.clear();
-    const currentSavedListings = localStorage.getItem("savedListings")
+  const saveProperty = async (e: React.MouseEvent<HTMLButtonElement>, property: PropertyType) => {
+    e.stopPropagation();
+    
+    // Handle localStorage
+    const currentSavedListings = localStorage.getItem("savedListings");
 
     if (!currentSavedListings) {
-      const newSavedListings = {
-        [property.id]: property
-      }
-      localStorage.setItem("savedListings", JSON.stringify(newSavedListings))
-      console.log('Successfully created saved listings.')
-    } else {
-      if (property.id in JSON.parse(currentSavedListings)) {
-        console.log('Property has already been saved.')
-      } else {
         const newSavedListings = {
-          ...JSON.parse(currentSavedListings), 
-          [property.id]: property
+            [property.id]: property
+        };
+        localStorage.setItem("savedListings", JSON.stringify(newSavedListings));
+        console.log('Successfully created saved listings.');
+    } else {
+        const parsedListings = JSON.parse(currentSavedListings);
+        if (property.id in parsedListings) {
+            console.log('Property has already been saved in localStorage.');
+            return; // Exit early if property already exists in localStorage
         }
-        localStorage.setItem("savedListings", JSON.stringify(newSavedListings))
-        console.log('Successfully added new saved listing.')
-      }
-      console.log(JSON.parse(currentSavedListings))
+        const newSavedListings = {
+            ...parsedListings,
+            [property.id]: property
+        };
+        localStorage.setItem("savedListings", JSON.stringify(newSavedListings));
+        console.log('Successfully added new saved listing to localStorage.');
+        console.log(parsedListings);
     }
 
-    // Call insert function into Supabase user_properties
-  }
+    // Prepare the property data for Supabase
+    const propertyData = {
+        id: property.id,
+        title: property.title,
+        address: property.address || null,
+        price: property.price,
+        agent: property.agent || null,
+        property_type: property.property_type || null,
+        rating: null,
+        latitude: property.latitude,
+        longitude: property.longitude,
+        link: property.link || null,
+    };
 
+    // Insert into Supabase profiles.saved_listings text[] array
+    try {
+        // Fetch the current user
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError) throw userError;
+        if (!user) throw new Error('No authenticated user.');
+
+        // Fetch the user's profile with current saved_listings
+        const { data: profileData, error: profileError } = await supabase
+            .from('profiles')
+            .select('saved_listings')
+            .eq('user_id', user.id)
+            .single();
+
+        if (profileError) throw profileError;
+
+        // Check for existing listings and duplicates
+        let currentListings = profileData?.saved_listings || [];
+        
+        // Check if property already exists in Supabase
+        const propertyExists = currentListings.some((listing: any) => listing.id === propertyData.id);
+        
+        if (propertyExists) {
+            console.log('Property already exists in Supabase saved listings');
+            return; // Exit early if property already exists in Supabase
+        }
+
+        // Add new property to the existing array
+        const updatedSavedListings = [...currentListings, propertyData];
+
+        // Update the profile with the new saved_listings array
+        const { error: updateError } = await supabase
+            .from('profiles')
+            .update({ saved_listings: updatedSavedListings })
+            .eq('user_id', user.id);
+
+        if (updateError) throw updateError;
+
+        console.log('Successfully saved property to Supabase.');
+    } catch (error) {
+        console.error('Error saving property to Supabase:', error);
+    }
+};
 
   if (mapInstanceRef.current) {
     const map = mapInstanceRef.current;

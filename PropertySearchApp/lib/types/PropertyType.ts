@@ -7,4 +7,5 @@ export type PropertyType = {
   property_type: string | null; 
   rating: null; latitude: number; 
   longitude: number; 
+  link: string
 }
