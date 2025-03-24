@@ -22,7 +22,22 @@ Open the link shown in your terminal, e.g. [http://localhost:3000](http://localh
 ```bash
 git pull
 ```
-Then when you are up-to-date, push the changes with:
+or
+
+```bash
+git fetch
+```
+
+You can switch branches using the command:
+```bash
+git checkout <branch name>
+```
+
+Then when you are up-to-date, push the changes to whichever branch with:
+```bash
+git push -u origin <branch name>
+```
+e.g.
 ```bash
 git push -u origin main
 ```
