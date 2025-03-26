@@ -11,7 +11,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { supabase } from "@/lib/supabaseClient";
+import { supabase } from "@/lib/utils/supabaseClient";
 
 interface MainTemplateProps {
   children: React.ReactNode;
@@ -25,6 +25,7 @@ export default function MainTemplate({children}: MainTemplateProps) {
     console.log("calling logout")
     await supabase.auth.signOut();
     setUsername('Guest');
+    window.location.reload();
   };
 
   useEffect(() => {

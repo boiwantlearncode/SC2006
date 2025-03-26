@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabaseClient";
+import { supabase } from "@/lib/utils/supabaseClient";
 
 export default function OtpLogin() {
   const [email, setEmail] = useState("");
@@ -20,7 +20,12 @@ export default function OtpLogin() {
 
   // Handle OTP login
   const handleLogin = async () => {
-    const { error } = await supabase.auth.signInWithOtp({ email });
+    const { error } = await supabase.auth.signInWithOtp({ 
+      email,
+      // options: {
+      //   emailRedirectTo: 'https://localhost:3000/auth/callback'
+      // }
+    });
 
     if (error) {
       setMessage(`Error: ${error.message}`);
@@ -34,6 +39,7 @@ export default function OtpLogin() {
     await supabase.auth.signOut();
     setUser(null);
     setMessage("Logged out successfully!");
+    window.location.reload();
   };
 
   // If not user logged in, will ask them to enter email and OTP, 

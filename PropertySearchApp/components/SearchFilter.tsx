@@ -8,7 +8,19 @@ import { Input } from "@/components/ui/input"
 import { MapPin, Bus, Car, Baby } from "lucide-react"
 import MapWithGeocoder from "./MapWithGeocoder"
 
-export default function Home() {
+import { PropertyType } from '@/lib/types/PropertyType';
+import { BusStopType } from '@/lib/types/BusStopType';
+import { CarparkType } from '@/lib/types/CarparkType';
+import { ChildcareType } from '@/lib/types/ChildcareType';
+
+type SearchFilterProps = {
+  properties: PropertyType[];
+  busstops: BusStopType[];
+  carparks: CarparkType[];
+  childcarecentres: ChildcareType[];
+}
+
+export default function SearchFilter({ properties, busstops, carparks, childcarecentres }: SearchFilterProps) {
   // Filter criteria state and their default values
   const [propertyRadius, setPropertyRadius] = useState(2.5)
   const [busStopRadius, setBusStopRadius] = useState(0.5)
@@ -154,6 +166,10 @@ export default function Home() {
 
         <div className="lg:col-span-2">
           <MapWithGeocoder
+            properties={properties}
+            busstops={busstops}
+            carparks={carparks}
+            childcarecentres={childcarecentres}
             propertyRadius={propertyRadius}
             busStopRadius={busStopRadius}
             carparkRadius={carparkRadius}

@@ -2,21 +2,28 @@ import { useRef, useEffect, useState, MouseEvent } from "react";
 import { SearchBox } from "@mapbox/search-js-react";
 import mapboxgl, { LngLatLike } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { supabase } from "@/lib/supabaseClient";
+import { supabase } from "@/lib/utils/supabaseClient";
 
-import PROPERTIES from '../lib/properties.json';
-import BUS_STOPS from '../lib/bus_stops.json';
-import CARPARKS from '../lib/carparks.json';
-import CHILDCARE_SERVICES from '../lib/childcare_services_flattened.json';
+// import PROPERTIES from '../lib/properties.json';
+// import busstops from '../lib/bus_stops.json';
+// import carparks from '../lib/carparks.json';
+// import childcarecentres from '../lib/childcare_services_flattened.json';
+
 import * as turf from '@turf/turf';
 import type { Feature, FeatureCollection, Point } from "geojson";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Bookmark } from "lucide-react"
 import { Button } from "@/components/ui/button"
+
 import { PropertyType } from "@/lib/types/PropertyType";
+import { BusStopType } from "@/lib/types/BusStopType";
+import { CarparkType } from "@/lib/types/CarparkType";
+import { ChildcareType } from "@/lib/types/ChildcareType";
+import PropertyController from "@/controllers/PropertyController";
 
 const accessToken = "pk.eyJ1IjoiaXNhMDAxbnR1IiwiYSI6ImNtODcxeHh6ZjBhcGMybG9wZ3FmMngxbngifQ.YkJNn0Bc-dG1KyjCh2tRGQ";
 const initialCenter = {lng: 103.4198, lat: 1.3421}
+
 
 // Function to create dynamic circle polygon for the center of the map
 const createGeoJSONCircle = (center: [number, number], radiusInKm: number, points = 64): FeatureCollection => {
@@ -49,6 +56,10 @@ const createGeoJSONCircle = (center: [number, number], radiusInKm: number, point
 
 
 export default function MapWithGeocoder({
+  properties,
+  busstops,
+  carparks,
+  childcarecentres,
   propertyRadius,
   busStopRadius,
   carparkRadius,
@@ -58,6 +69,10 @@ export default function MapWithGeocoder({
   childcareQuantity,
   causeRerender
 }: {
+  properties: PropertyType[];
+  busstops: BusStopType[];
+  carparks: CarparkType[];
+  childcarecentres: ChildcareType[];
   propertyRadius: number;
   busStopRadius: number;
   carparkRadius: number;
@@ -80,27 +95,27 @@ export default function MapWithGeocoder({
   const [isChildcareSelected, setIsChildcareSelected] = useState(true);
 
   // Filtering of all markers (cities, bus stops) to be shown (that are within the specified radius)
-  const nearbyProperties = PROPERTIES.filter(marker => 
+  const nearbyProperties = properties.filter(marker => 
     turf.distance(centerPoint, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= propertyRadius * 1000
   );
   
   const nearbyBusStops = (center: Feature<Point>) => {
     if (!isBusStopsSelected) return [];
-    return BUS_STOPS.filter(marker => 
-      turf.distance(center.geometry.coordinates, turf.point([marker.Longitude, marker.Latitude]), { units: 'meters' }) <= propertyRadius * 1000
+    return busstops.filter(marker => 
+      turf.distance(center.geometry.coordinates, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= propertyRadius * 1000
     )
   };
   
   const nearbyCarparks = (center: Feature<Point>) => {
     if (!isCarparksSelected) return [];
-    return CARPARKS.filter(marker => 
+    return carparks.filter(marker => 
       turf.distance(center.geometry.coordinates, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= propertyRadius * 1000
     )
   };
 
   const nearbyChildcare = (center: Feature<Point>) => {
     if (!isChildcareSelected) return [];
-    return CHILDCARE_SERVICES.filter(marker => 
+    return childcarecentres.filter(marker => 
       turf.distance(center.geometry.coordinates, turf.point([marker.longitude, marker.latitude]), { units: 'meters' }) <= propertyRadius * 1000
     )
   }
@@ -108,15 +123,15 @@ export default function MapWithGeocoder({
   const filteredProperties = nearbyProperties.filter(property => {
     const propertyPoint = turf.point([property.longitude, property.latitude]);
 
-    const busStopsCount = BUS_STOPS.filter(busStop =>
-        turf.distance(propertyPoint, turf.point([busStop.Longitude, busStop.Latitude]), { units: 'meters' }) <= busStopRadius * 1000
+    const busStopsCount = busstops.filter(busStop =>
+        turf.distance(propertyPoint, turf.point([busStop.longitude, busStop.latitude]), { units: 'meters' }) <= busStopRadius * 1000
     ).length;
 
-    const carparksCount = CARPARKS.filter(carpark =>
+    const carparksCount = carparks.filter(carpark =>
       turf.distance(propertyPoint, turf.point([carpark.longitude, carpark.latitude]), { units: 'meters' }) <= carparkRadius * 1000
     ).length;
     
-    const childcareCount = CHILDCARE_SERVICES.filter(childcare =>
+    const childcareCount = childcarecentres.filter(childcare =>
         turf.distance(propertyPoint, turf.point([childcare.longitude, childcare.latitude]), { units: 'meters' }) <= childcareRadius * 1000
     ).length;
 
@@ -146,90 +161,10 @@ export default function MapWithGeocoder({
     }
   }
 
-  const saveProperty = async (e: React.MouseEvent<HTMLButtonElement>, property: PropertyType) => {
+  const onClickSave = (e: React.MouseEvent<HTMLButtonElement>, property: PropertyType) => {
     e.stopPropagation();
-    
-    // Handle localStorage
-    const currentSavedListings = localStorage.getItem("savedListings");
-
-    if (!currentSavedListings) {
-        const newSavedListings = {
-            [property.id]: property
-        };
-        localStorage.setItem("savedListings", JSON.stringify(newSavedListings));
-        console.log('Successfully created saved listings.');
-    } else {
-        const parsedListings = JSON.parse(currentSavedListings);
-        if (property.id in parsedListings) {
-            console.log('Property has already been saved in localStorage.');
-            return; // Exit early if property already exists in localStorage
-        }
-        const newSavedListings = {
-            ...parsedListings,
-            [property.id]: property
-        };
-        localStorage.setItem("savedListings", JSON.stringify(newSavedListings));
-        console.log('Successfully added new saved listing to localStorage.');
-        console.log(parsedListings);
-    }
-
-    // Prepare the property data for Supabase
-    const propertyData = {
-        id: property.id,
-        title: property.title,
-        address: property.address || null,
-        price: property.price,
-        agent: property.agent || null,
-        property_type: property.property_type || null,
-        rating: null,
-        latitude: property.latitude,
-        longitude: property.longitude,
-        link: property.link || null,
-    };
-
-    // Insert into Supabase profiles.saved_listings text[] array
-    try {
-        // Fetch the current user
-        const { data: { user }, error: userError } = await supabase.auth.getUser();
-        if (userError) throw userError;
-        if (!user) throw new Error('No authenticated user.');
-
-        // Fetch the user's profile with current saved_listings
-        const { data: profileData, error: profileError } = await supabase
-            .from('profiles')
-            .select('saved_listings')
-            .eq('user_id', user.id)
-            .single();
-
-        if (profileError) throw profileError;
-
-        // Check for existing listings and duplicates
-        let currentListings = profileData?.saved_listings || [];
-        
-        // Check if property already exists in Supabase
-        const propertyExists = currentListings.some((listing: any) => listing.id === propertyData.id);
-        
-        if (propertyExists) {
-            console.log('Property already exists in Supabase saved listings');
-            return; // Exit early if property already exists in Supabase
-        }
-
-        // Add new property to the existing array
-        const updatedSavedListings = [...currentListings, propertyData];
-
-        // Update the profile with the new saved_listings array
-        const { error: updateError } = await supabase
-            .from('profiles')
-            .update({ saved_listings: updatedSavedListings })
-            .eq('user_id', user.id);
-
-        if (updateError) throw updateError;
-
-        console.log('Successfully saved property to Supabase.');
-    } catch (error) {
-        console.error('Error saving property to Supabase:', error);
-    }
-};
+    PropertyController.saveProperty(property);
+  }
 
   if (mapInstanceRef.current) {
     const map = mapInstanceRef.current;
@@ -396,6 +331,7 @@ export default function MapWithGeocoder({
             <h3><strong>Child Care Services</strong></h3>
             <h3>${properties.name}</h3>
             <h3>${properties.street_name}</h3>
+            <h3>${properties.postal_code}</h3>
           </div>
         `)
         .addTo(map);
@@ -501,13 +437,13 @@ export default function MapWithGeocoder({
         }) as Feature),
         
         // nearbyBusStops
-        ...Array.from(new Map(busStopsData.map(m => [`${m.Latitude},${m.Longitude}`, m])).values()).map(busStop => ({
+        ...Array.from(new Map(busStopsData.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(busStop => ({
           type: "Feature",
-          geometry: { type: "Point", coordinates: [busStop.Longitude, busStop.Latitude] },
+          geometry: { type: "Point", coordinates: [busStop.longitude, busStop.latitude] },
           properties: {
-            name: `${busStop.BusStopCode}`,
-            description: `${busStop.Description}`,
-            street_name: `${busStop.RoadName}`,
+            name: `${busStop.bus_stop_code}`,
+            description: `${busStop.description}`,
+            street_name: `${busStop.road_name}`,
             icon: "bus-stop-icon",
             type: "bus_stop"
           }
@@ -531,80 +467,15 @@ export default function MapWithGeocoder({
           type: "Feature",
           geometry: { type: "Point", coordinates: [childcare.longitude, childcare.latitude] },
           properties: {
-            name: `${childcare.NAME}`,
-            description: `${childcare.DESCRIPTION}`,
-            street_name: `${childcare.ADDRESSSTREETNAME}`,
+            name: `${childcare.name}`,
+            street_name: `${childcare.addressstreetname}`,
+            postal_code: `${childcare.addresspostalcode}`,
             icon: "bus-stop-icon",
             type: "childcare"
           }
         }) as Feature)
       ]
     }
-    
-    // const busStopsData = nearbyBusStops(centerPoint); 
-    // const carparksData = nearbyCarparks(centerPoint); 
-    // const childcareData = nearbyChildcare(centerPoint); 
-    // const geojsonData: FeatureCollection = {
-    //   type: 'FeatureCollection',
-    //   features: [
-    //     // Circle polygon
-    //     createGeoJSONCircle([center.lng, center.lat], propertyRadius).features[0],
-  
-    //     // nearbyProperties
-    //     ...Array.from(new Map(nearbyProperties.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(property => ({
-    //       type: 'Feature',
-    //       geometry: { type: 'Point', coordinates: [property.longitude, property.latitude] },
-    //       properties: {
-    //         title: `${property.title}`,
-    //         address: `${property.address}`,
-    //         price: `${property.price}`,
-    //         property_type: `${property.property_type}`,
-    //         agent: `${property.agent}`,
-    //         type: 'property'
-    //       }
-    //     }) as Feature),
-  
-    //     // nearbyBusStops
-    //     ...Array.from(new Map(busStopsData.map(m => [`${m.Latitude},${m.Longitude}`, m])).values()).map(busStop => ({
-    //       type: "Feature",
-    //       geometry: { type: "Point", coordinates: [busStop.Longitude, busStop.Latitude] },
-    //       properties: {
-    //         name: `${busStop.BusStopCode}`,
-    //         description: `${busStop.Description}`,
-    //         street_name: `${busStop.RoadName}`,
-    //         icon: "bus-stop-icon",
-    //         type: "bus_stop"
-    //       }
-    //     }) as Feature),
-
-    //     // nearbyCarparks
-    //     ...Array.from(new Map(carparksData.map(m => [`${m.latitude},${m.longitude}`, m])).values()).map(carpark => ({
-    //       type: "Feature",
-    //       geometry: { type: "Point", coordinates: [carpark.longitude, carpark.latitude] },
-    //       properties: {
-    //         id: `${carpark.car_park_no}`,
-    //         address: `${carpark.address}`,
-    //         carpark_type: `${carpark.car_park_type}`,
-    //         icon: "bus-stop-icon",
-    //         type: "carpark"
-    //       }
-    //     }) as Feature),
-
-    //     // nearbyChildcare
-    //     ...Array.from(new Map(childcareData.map(m => [`${m.longitude},${m.latitude}`, m])).values()).map(childcare => ({
-    //       type: "Feature",
-    //       geometry: { type: "Point", coordinates: [childcare.longitude, childcare.latitude] },
-    //       properties: {
-    //         name: `${childcare.NAME}`,
-    //         description: `${childcare.DESCRIPTION}`,
-    //         street_name: `${childcare.ADDRESSSTREETNAME}`,
-    //         icon: "bus-stop-icon",
-    //         type: "childcare"
-    //       }
-    //     }) as Feature)
-
-    //   ]
-    // };
   
     const source = map.getSource('property-map') as mapboxgl.GeoJSONSource;
     if (source) {
@@ -655,7 +526,8 @@ export default function MapWithGeocoder({
               <Button
                 variant="outline"
                 size="icon"
-                onClick={(e) => saveProperty(e, property)}
+                // onClick={(e) => saveProperty(e, property)}
+                onClick={(e) => onClickSave(e, property)}
                 className="h-8 w-8"
                 aria-label="Save property"
               >

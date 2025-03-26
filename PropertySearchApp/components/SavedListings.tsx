@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { PropertyType } from "@/lib/types/PropertyType"
+import { PropertyType } from "@/models/PropertyModel"
 
 export default function Saved() {
   const [savedProperties, setSavedProperties] = useState<PropertyType[]>([])

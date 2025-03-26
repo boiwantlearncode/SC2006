@@ -44,6 +44,11 @@ git push -u origin main
 
 You will likely need to authenticate your Github profile through git first.
 
+## Whenever modify supabase tables, generate the updated types using the command below and place in `/lib` directory
+```bash
+npx supabase gen types typescript --project-id "ckowutihbccobzhvwqig" --schema public > database.types.ts
+```
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
