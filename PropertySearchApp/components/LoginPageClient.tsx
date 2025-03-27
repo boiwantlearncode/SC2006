@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/utils/supabaseClient";
+import { redirect } from "next/navigation";
 
-export default function OtpLogin() {
+export default function LoginPageClient() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [user, setUser] = useState<any>(null);
@@ -12,6 +13,9 @@ export default function OtpLogin() {
   useEffect(() => {
     const checkUser = async () => {
       const { data } = await supabase.auth.getUser();
+      if (data.user) {
+        redirect('/')
+      }
       setUser(data.user);
     };
 
@@ -21,10 +25,7 @@ export default function OtpLogin() {
   // Handle OTP login
   const handleLogin = async () => {
     const { error } = await supabase.auth.signInWithOtp({ 
-      email,
-      // options: {
-      //   emailRedirectTo: 'https://localhost:3000/auth/callback'
-      // }
+      email
     });
 
     if (error) {

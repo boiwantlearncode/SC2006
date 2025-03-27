@@ -212,11 +212,35 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_user_saved_listings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: number
+          price: number
+          address: string
+          title: string
+          property_type: string
+          agent: string
+          link: string
+          latitude: number
+          longitude: number
+        }[]
+      }
       insert_saved_listing: {
         Args: {
-          property_id: number
+          p_property_id: number
         }
-        Returns: boolean
+        Returns: {
+          id: number
+          price: number
+          address: string
+          title: string
+          property_type: string
+          agent: string
+          link: string
+          latitude: number
+          longitude: number
+        }[]
       }
     }
     Enums: {

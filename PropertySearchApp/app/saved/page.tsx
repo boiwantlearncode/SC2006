@@ -1,11 +1,15 @@
 'use client';
 
-import React from "react";
+import React, { useEffect } from "react";
 import MainTemplate from "@/components/MainTemplate";
-import SearchFilter from "@/components/SearchFilter";
 import SavedListings from "@/components/SavedListings";
+import PropertyController from "@/controllers/PropertyController";
 
 export default function SavedPage() {
+  useEffect(() => {
+    PropertyController.loadSavedProperties();
+  })
+  
   return (
     <MainTemplate>
       <div className="flex flex-1">

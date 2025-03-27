@@ -2,16 +2,19 @@
 
 import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { PropertyType } from "@/models/PropertyModel"
+import { PropertyType } from "@/lib/types/PropertyType"
+import PropertyController from "@/controllers/PropertyController";
 
-export default function Saved() {
+export default function SavedListings() {
   const [savedProperties, setSavedProperties] = useState<PropertyType[]>([])
 
+  // Change from localStorage to supabase saved listings
   useEffect(() => {
-    if (localStorage.getItem("savedListings")) {
-      setSavedProperties(Object.values(JSON.parse(localStorage.getItem("savedListings") as string)))
-    }
-  }, [])
+    (async () => {
+      await PropertyController.loadSavedProperties();
+      setSavedProperties(PropertyController.savedProperties);
+    })();
+  })
 
   return (
     <main className="container mx-auto py-6 px-4 md:px-6">
@@ -23,10 +26,10 @@ export default function Saved() {
         <CardContent>
           <div className="space-y-4">
             {savedProperties && savedProperties.map((property, index) => (
-              <div key={index} className="p-3 border rounded-lg hover:bg-muted cursor-pointer">
+              <a href={property.link} target="_blank" key={index} className="p-3 border rounded-lg hover:bg-muted cursor-pointer no-underline text-inherit block">
                 <div className="font-medium">{property.title}</div>
                 <div className="text-sm text-muted-foreground">{property.price}</div>
-              </div>
+              </a>
             ))}
           </div>
         </CardContent>

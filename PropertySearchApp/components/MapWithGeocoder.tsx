@@ -2,7 +2,6 @@ import { useRef, useEffect, useState, MouseEvent } from "react";
 import { SearchBox } from "@mapbox/search-js-react";
 import mapboxgl, { LngLatLike } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { supabase } from "@/lib/utils/supabaseClient";
 
 // import PROPERTIES from '../lib/properties.json';
 // import busstops from '../lib/bus_stops.json';
@@ -26,7 +25,8 @@ const initialCenter = {lng: 103.4198, lat: 1.3421}
 
 
 // Function to create dynamic circle polygon for the center of the map
-const createGeoJSONCircle = (center: [number, number], radiusInKm: number, points = 64): FeatureCollection => {
+// This is a view function
+function createGeoJSONCircle(center: [number, number], radiusInKm: number, points = 64): FeatureCollection {
   const coordinates: [number, number][] = [];
   const distanceX = radiusInKm / (111.32 * Math.cos((center[1] * Math.PI) / 180)); // Adjust for latitude
   const distanceY = radiusInKm / 110.574; // Adjust for longitude
@@ -54,6 +54,33 @@ const createGeoJSONCircle = (center: [number, number], radiusInKm: number, point
   };
 };
 
+// This is a view function (should we use this to or just separate for each facility?)
+// function nearbyLocations(center: Feature<Point>, locations: LocationType[], isSelected: boolean, radiusInKm: number) {
+//   if (!isSelected) return [];
+//   return locations.filter(marker =>
+//     turf.distance(
+//       center.geometry.coordinates,
+//       turf.point([marker.longitude, marker.latitude]),
+//       { units: 'meters' }
+//     ) <= radiusInKm * 1000
+//   );
+// };
+
+
+type MapWithGeocoderProps = {
+  properties: PropertyType[];
+  busstops: BusStopType[];
+  carparks: CarparkType[];
+  childcarecentres: ChildcareType[];
+  propertyRadius: number;
+  busStopRadius: number;
+  carparkRadius: number;
+  childcareRadius: number;
+  busStopQuantity: number;
+  carparkQuantity: number;
+  childcareQuantity: number;
+  causeRerender: boolean;
+}
 
 export default function MapWithGeocoder({
   properties,
@@ -68,20 +95,7 @@ export default function MapWithGeocoder({
   carparkQuantity,
   childcareQuantity,
   causeRerender
-}: {
-  properties: PropertyType[];
-  busstops: BusStopType[];
-  carparks: CarparkType[];
-  childcarecentres: ChildcareType[];
-  propertyRadius: number;
-  busStopRadius: number;
-  carparkRadius: number;
-  childcareRadius: number;
-  busStopQuantity: number;
-  carparkQuantity: number;
-  childcareQuantity: number;
-  causeRerender: boolean;
-}) {
+}: MapWithGeocoderProps) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -161,6 +175,7 @@ export default function MapWithGeocoder({
     }
   }
 
+  // This is a view function
   const onClickSave = (e: React.MouseEvent<HTMLButtonElement>, property: PropertyType) => {
     e.stopPropagation();
     PropertyController.saveProperty(property);
