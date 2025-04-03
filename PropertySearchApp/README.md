@@ -2,23 +2,25 @@
 
 ## Instructions to fellow group members
 
-1. To get started, ensure that in your terminal (Mac) or command prompt (Windows) your current working directory is `PropertySearchApp`. You can check by running the command `pwd`.
+1. Download and install Node.js from https://nodejs.org/ if this is your first time using this app.
 
-2. Install the packages first using the following command:
+2. To get started, ensure that in your terminal (Mac) or command prompt (Windows) your current working directory is `PropertySearchApp`. You can check by running the command `pwd`.
+
+3. Install the packages first using the following command:
 ```bash
 npm i
 ```
 
-3. To view the website, run the following command:
+4. To view the website, run the following command:
 ```bash 
 npm run dev
 ```
 
 Open the link shown in your terminal, e.g. [http://localhost:3000](http://localhost:3000), with your browser to see the result.
 
-3. For simplicity, you only need to care about the files in the `src` directory. The pages that you see on the website are inside the `src/app` directory. The page auto-updates as you edit and save the file.
+5. For simplicity, you only need to care about the files in the `src` directory. The pages that you see on the website are inside the `src/app` directory. The page auto-updates as you edit and save the file.
 
-4. When you want to push changes to Github, i.e. share updates with other members, firstly ensure that you have the latest version of the website as other people may have pushed their own changes.
+6. When you want to push changes to Github, i.e. share updates with other members, firstly ensure that you have the latest version of the website as other people may have pushed their own changes.
 ```bash
 git pull
 ```
