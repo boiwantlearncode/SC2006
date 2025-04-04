@@ -1,24 +1,19 @@
-'use server'
+'use server';
 
 import HomePageClient from '@/components/HomePageClient';
-import { PropertyModel } from '@/models/PropertyModel';
-import { BusStopModel } from '@/models/BusStopModel';
-import { CarparkModel } from '@/models/CarparkModel';
-import { ChildcareModel } from '@/models/ChildcareCentreModel';
+import HomePageController from '@/controllers/HomePageController';
 
 export default async function HomePage() {
-  await PropertyModel.loadProperties();
-  const properties = PropertyModel.properties;
-  await BusStopModel.loadBusStops();
-  const busstops = BusStopModel.busStops;
-  await CarparkModel.loadCarparks();
-  const carparks = CarparkModel.carparks;
-  await ChildcareModel.loadChildcareCentres();
-  const childcarecentres = ChildcareModel.childcareCentres;
+  const loaded = await HomePageController.loadHomePageData();
+  if (!loaded) {
+    return <div>Error loading data.</div>;
+  }
+
+  const { properties, busstops, carparks, childcarecentres } = HomePageController;
 
   return (
     <HomePageClient
-      properties={properties} 
+      properties={properties}
       busstops={busstops}
       carparks={carparks}
       childcarecentres={childcarecentres}
