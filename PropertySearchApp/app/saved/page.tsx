@@ -1,15 +1,9 @@
-'use client';
+'use server';
 
-import React, { useEffect } from "react";
 import MainTemplate from "@/components/MainTemplate";
 import SavedListings from "@/components/SavedListings";
-import PropertyController from "@/controllers/PropertyController";
 
-export default function SavedPage() {
-  useEffect(() => {
-    PropertyController.loadSavedProperties();
-  })
-  
+export default async function SavedPage() {
   return (
     <MainTemplate>
       <div className="flex flex-1">

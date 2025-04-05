@@ -24,11 +24,38 @@ export default function SearchFilter({ properties, busstops, carparks, childcare
   // Filter criteria state and their default values
   const [propertyRadius, setPropertyRadius] = useState(2.5)
   const [busStopRadius, setBusStopRadius] = useState(0.5)
-  const [busStopQuantity, setbusStopQuantity] = useState(2)
-  const [carparkRadius, setcarparkRadius] = useState(0.5)
-  const [carparkQuantity, setcarparkQuantity] = useState(1)
+  const [carparkRadius, setCarparkRadius] = useState(0.5)
   const [childcareRadius, setChildcareRadius] = useState(1)
-  const [childcareQuantity, setchildcareQuantity] = useState(1)
+  
+  // const [busStopQuantity, setBusStopQuantity] = useState(2)
+  // const [carparkQuantity, setCarparkQuantity] = useState(1)
+  // const [childcareQuantity, setchildcareQuantity] = useState(1)
+  const [busStopQuantity, setBusStopQuantity] = useState<string>("1")
+  const [carparkQuantity, setCarparkQuantity] = useState<string>("1")
+  const [childcareQuantity, setChildcareQuantity] = useState<string>("1")
+
+  const handleChange = (setValue: React.Dispatch<React.SetStateAction<string>>) => 
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const val = e.target.value;
+      if (val === "") {
+        setValue("");
+        return;
+      }
+  
+      const num = Number(val);
+      if (!isNaN(num) && num >= 0) {
+        setValue(val);
+      }
+    }
+  
+  const handleBlur = (value: string, setValue: React.Dispatch<React.SetStateAction<string>>) => () => {
+    if (value.trim() === "") {
+      setValue("0");
+    }
+  }
+  
+
+
   const [causeRerender, setCauseRerender] = useState(false)
 
   useEffect(() => {
@@ -90,8 +117,16 @@ export default function SearchFilter({ properties, busstops, carparks, childcare
                     type="number"
                     min={0}
                     value={busStopQuantity}
-                    onChange={(e) => setbusStopQuantity(Number.parseInt(e.target.value) || 0)}
+                    onChange={handleChange(setBusStopQuantity)}
+                    onBlur={handleBlur(busStopQuantity, setBusStopQuantity)}
                   />
+                  {/* <Input
+                    id="bus-quantity"
+                    type="number"
+                    min={0}
+                    value={busStopQuantity}
+                    onChange={(e) => setBusStopQuantity(Number.parseInt(e.target.value) || 0)}
+                  /> */}
                 </div>
               </div>
 
@@ -111,7 +146,7 @@ export default function SearchFilter({ properties, busstops, carparks, childcare
                     max={2}
                     step={0.1}
                     value={[carparkRadius]}
-                    onValueChange={(value) => setcarparkRadius(value[0])}
+                    onValueChange={(value) => setCarparkRadius(value[0])}
                   />
                 </div>
                 <div className="space-y-2">
@@ -121,8 +156,16 @@ export default function SearchFilter({ properties, busstops, carparks, childcare
                     type="number"
                     min={0}
                     value={carparkQuantity}
-                    onChange={(e) => setcarparkQuantity(Number.parseInt(e.target.value) || 0)}
+                    onChange={handleChange(setCarparkQuantity)}
+                    onBlur={handleBlur(carparkQuantity, setCarparkQuantity)}
                   />
+                  {/* <Input
+                    id="parking-quantity"
+                    type="number"
+                    min={0}
+                    value={carparkQuantity}
+                    onChange={(e) => setCarparkQuantity(Number.parseInt(e.target.value) || 0)}
+                  /> */}
                 </div>
               </div>
 
@@ -152,8 +195,16 @@ export default function SearchFilter({ properties, busstops, carparks, childcare
                     type="number"
                     min={0}
                     value={childcareQuantity}
-                    onChange={(e) => setchildcareQuantity(Number.parseInt(e.target.value) || 0)}
+                    onChange={handleChange(setChildcareQuantity)}
+                    onBlur={handleBlur(childcareQuantity, setChildcareQuantity)}
                   />
+                  {/* <Input
+                    id="childcare-quantity"
+                    type="number"
+                    min={0}
+                    value={childcareQuantity}
+                    onChange={(e) => setchildcareQuantity(Number.parseInt(e.target.value) || 0)}
+                  /> */}
                 </div>
               </div>
 
@@ -174,9 +225,9 @@ export default function SearchFilter({ properties, busstops, carparks, childcare
             busStopRadius={busStopRadius}
             carparkRadius={carparkRadius}
             childcareRadius={childcareRadius}
-            busStopQuantity={busStopQuantity}
-            carparkQuantity={carparkQuantity}
-            childcareQuantity={childcareQuantity}
+            busStopQuantity={parseInt(busStopQuantity) || 0}
+            carparkQuantity={parseInt(carparkQuantity) || 0}
+            childcareQuantity={parseInt(childcareQuantity) || 0}
             causeRerender={!causeRerender}
           />
         </div>

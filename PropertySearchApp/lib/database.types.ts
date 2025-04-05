@@ -121,19 +121,16 @@ export type Database = {
         Row: {
           email: string
           id: number
-          saved_listings: Json | null
           user_id: string
         }
         Insert: {
           email: string
           id?: never
-          saved_listings?: Json | null
           user_id: string
         }
         Update: {
           email?: string
           id?: never
-          saved_listings?: Json | null
           user_id?: string
         }
         Relationships: []
@@ -212,6 +209,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_saved_listing: {
+        Args: {
+          p_property_id: number
+        }
+        Returns: boolean
+      }
       get_user_saved_listings: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -47,6 +47,12 @@ git push -u origin main
 You will likely need to authenticate your Github profile through git first.
 
 ## Whenever modify supabase tables, generate the updated types using the command below and place in `/lib` directory
+
+Ensure logged in first by running 
+```bash
+npx supabase login
+```
+and then generate the type file
 ```bash
 npx supabase gen types typescript --project-id "ckowutihbccobzhvwqig" --schema public > database.types.ts
 ```

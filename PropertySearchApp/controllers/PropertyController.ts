@@ -22,11 +22,24 @@ export default class PropertyController {
     // Handle Supabase
     const { data, error } = await supabase.rpc('insert_saved_listing', { p_property_id: newProperty.id })
     if (error) {
-      console.error('Error saving property to database:', error.message);
+      // console.error('Error saving property to database:', error.message); --> only for debugging, not production
       return false;
     }
 
     this.savedProperties = data;
+    return true
+  }
+
+  static async deleteProperty(newProperty: PropertyType): Promise<boolean> {
+    // Deny function execution if not logged in
+    if (!supabase.auth.getUser()) return false; 
+
+    // Handle Supabase
+    const { data, error } = await supabase.rpc('delete_saved_listing', { p_property_id: newProperty.id })
+    if (error) {
+      return false;
+    }
+
     return true
   }
 }

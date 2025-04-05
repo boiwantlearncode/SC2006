@@ -11,14 +11,17 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import * as turf from '@turf/turf';
 import type { Feature, FeatureCollection, Point } from "geojson";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Bookmark } from "lucide-react"
+import { Toaster } from "@/components/ui/sonner"
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button"
+import { Bookmark } from "lucide-react"
 
 import { PropertyType } from "@/lib/types/PropertyType";
 import { BusStopType } from "@/lib/types/BusStopType";
 import { CarparkType } from "@/lib/types/CarparkType";
 import { ChildcareType } from "@/lib/types/ChildcareType";
 import PropertyController from "@/controllers/PropertyController";
+
 
 const accessToken = "pk.eyJ1IjoiaXNhMDAxbnR1IiwiYSI6ImNtODcxeHh6ZjBhcGMybG9wZ3FmMngxbngifQ.YkJNn0Bc-dG1KyjCh2tRGQ";
 const initialCenter = {lng: 103.4198, lat: 1.3421}
@@ -153,13 +156,19 @@ export default function MapWithGeocoder({
   });
 
   const gotoProperty = (property: PropertyType) => {
-    
     if (mapInstanceRef.current) {
-      const coordinates: LngLatLike = [property.longitude, property.latitude]
+      const coordinates: LngLatLike = [property.longitude, property.latitude];
+
+      // Close any existing popup
+      const existingPopups = document.getElementsByClassName("mapboxgl-popup");
+      while (existingPopups.length > 0) {
+        existingPopups[0].remove();
+      }
+
       mapInstanceRef.current.flyTo({
-        center: coordinates
+        center: coordinates,
       });
-      
+
       new mapboxgl.Popup()
         .setLngLat(coordinates)
         .setHTML(`
@@ -168,17 +177,34 @@ export default function MapWithGeocoder({
             <p>${property.address}</p>
             <p>Price: ${property.price}</p>
             <p>Type: ${property.property_type}</p>
-            <p>Contact agent ${property.agent}</p>
+            <p>Contact agent 
+              <a href="${property.link}" target="_blank" style="color: blue; text-decoration: underline">
+                ${property.agent}
+              </a>
+            </p>
           </div>
         `)
         .addTo(mapInstanceRef.current);
     }
-  }
+  };
 
   // This is a view function
-  const onClickSave = (e: React.MouseEvent<HTMLButtonElement>, property: PropertyType) => {
+  const onClickSave = async (e: React.MouseEvent<HTMLButtonElement>, property: PropertyType) => {
     e.stopPropagation();
-    PropertyController.saveProperty(property);
+
+    try {
+      const result = await PropertyController.saveProperty(property);
+
+      if (result) {
+        toast("Property has been saved to your shortlist.");
+      } else {
+        toast("Property has already been saved.");
+      }
+      
+    } catch (error) {
+      // Unexpected error not by Supabase itself. Supabase error is due to duplicate saves
+      toast("Failed to save property. Please try again.");
+    }
   }
 
   if (mapInstanceRef.current) {
@@ -295,7 +321,11 @@ export default function MapWithGeocoder({
             <p>${properties.address}</p>
             <p>Price: ${properties.price}</p>
             <p>Type: ${properties.property_type}</p>
-            <p>Contact agent ${properties.agent}</p>
+            <p>Contact agent 
+              <a href="${properties.link}" target="_blank" style="color: blue; text-decoration: underline">
+                ${properties.agent}
+              </a>
+            </p>
           </div>
         `)
         .addTo(map);
@@ -447,6 +477,7 @@ export default function MapWithGeocoder({
             price: `${property.price}`,
             property_type: `${property.property_type}`,
             agent: `${property.agent}`,
+            link: `${property.link}`,
             type: 'property'
           }
         }) as Feature),
@@ -496,11 +527,12 @@ export default function MapWithGeocoder({
     if (source) {
       source.setData(geojsonDataTemp);
     }
-  }, [causeRerender, nearbyProperties]); // ✅ Depend on `isBusStopsSelected`
+  }, [causeRerender, nearbyProperties]); // Depend on `isBusStopsSelected`
   
 
   return (
     <div className="flex flex-col h-full w-full gap-4">
+      <Toaster />
       {/* @ts-ignore */}
       <SearchBox
         accessToken={accessToken}

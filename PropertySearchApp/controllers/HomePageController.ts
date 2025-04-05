@@ -1,7 +1,7 @@
 import { PropertyModel } from '@/models/PropertyModel';
 import { BusStopModel } from '@/models/BusStopModel';
 import { CarparkModel } from '@/models/CarparkModel';
-import { ChildcareModel } from '@/models/ChildcareCentreModel';
+import { ChildcareModel } from '@/models/ChildcareModel';
 import { PropertyType } from '@/lib/types/PropertyType';
 import { BusStopType } from '@/lib/types/BusStopType';
 import { CarparkType } from '@/lib/types/CarparkType';
@@ -16,19 +16,19 @@ export default class HomePageController {
   static async loadHomePageData(): Promise<boolean> {
     try {
       const success = await Promise.all([
-        PropertyModel.loadProperties(),
-        BusStopModel.loadBusStops(),
-        CarparkModel.loadCarparks(),
-        ChildcareModel.loadChildcareCentres(),
+        PropertyModel.load(),
+        BusStopModel.load(),
+        CarparkModel.load(),
+        ChildcareModel.load(),
       ]);
 
       const allSuccessful = success.every(result => result === true);
       if (!allSuccessful) return false;
 
-      this.properties = PropertyModel.properties;
-      this.busstops = BusStopModel.busStops;
-      this.carparks = CarparkModel.carparks;
-      this.childcarecentres = ChildcareModel.childcareCentres;
+      this.properties = PropertyModel.data;
+      this.busstops = BusStopModel.data;
+      this.carparks = CarparkModel.data;
+      this.childcarecentres = ChildcareModel.data;
 
       return true;
     } catch (err) {

@@ -33,6 +33,7 @@ export default function MainTemplate({children}: MainTemplateProps) {
       const { data } = await supabase.auth.getUser();
       if (data.user && data.user.email) {
         setUsername(data.user.email)
+        // setUsername("asdlfjadslfkjalsdkfjalkdsjflkasdf@gmail.com")
       } else {
         setUsername('Guest')
       }
