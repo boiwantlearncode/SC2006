@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/utils/supabaseClient'
 import { PropertyType } from "@/lib/types/PropertyType";
 
-export default class PropertyController {
+export default class SavedPropertyController {
   static savedProperties: PropertyType[] = [];
 
   static async loadSavedProperties(): Promise<boolean> {

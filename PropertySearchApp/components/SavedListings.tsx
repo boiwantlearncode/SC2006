@@ -4,14 +4,14 @@ import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { PropertyType } from "@/lib/types/PropertyType"
-import PropertyController from "@/controllers/PropertyController"
+import SavedPropertyController from "@/controllers/SavedPropertyController"
 
 export default function SavedListings() {
   const [savedProperties, setSavedProperties] = useState<PropertyType[]>([])
 
   const loadProperties = async () => {
-    await PropertyController.loadSavedProperties()
-    setSavedProperties([...PropertyController.savedProperties])
+    await SavedPropertyController.loadSavedProperties()
+    setSavedProperties([...SavedPropertyController.savedProperties])
   }
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export default function SavedListings() {
   }, [])
 
   const handleDelete = async (property: PropertyType) => {
-    await PropertyController.deleteProperty(property)
+    await SavedPropertyController.deleteProperty(property)
     await loadProperties()
   }
 
