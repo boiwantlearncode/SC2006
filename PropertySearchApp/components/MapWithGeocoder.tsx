@@ -23,7 +23,7 @@ import { ChildcareType } from "@/lib/types/ChildcareType";
 import SavedPropertyController from "@/controllers/SavedPropertyController";
 
 
-const accessToken = "pk.eyJ1IjoiaXNhMDAxbnR1IiwiYSI6ImNtODcxeHh6ZjBhcGMybG9wZ3FmMngxbngifQ.YkJNn0Bc-dG1KyjCh2tRGQ";
+const accessToken = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN!
 const initialCenter = {lng: 103.4198, lat: 1.3421}
 
 
