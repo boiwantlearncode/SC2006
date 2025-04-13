@@ -21,6 +21,7 @@ This is a property search web application that allows prospective home buyers to
 │   └── saved/        # Saved listings page
 ├── components/ui/    # Frontend UI components
 ├── controllers/      # Controllers managing business logic
+├── docs/             # Documentation in the form of jsdoc
 ├── lib/types/        # TypeScript types
 ├── models/           # Supabase-integrated models for data access
 └── public/           # Static assets
@@ -38,12 +39,17 @@ This is a property search web application that allows prospective home buyers to
 
 To run the app locally:
 
-1. Install dependencies:
+1. Navigate to the project folder:
+```bash
+cd PropertySearchApp
+```
+
+2. Install dependencies:
 ```bash
 npm install
 ```
 
-2. Run the development server:
+3. Run the development server:
 ```bash
 npm run dev
 ```
@@ -57,13 +63,11 @@ Make sure your `.env` file is set up with your Supabase project keys.
 
 ## Documentation
 
-You can generate documentation for the codebase using JSDoc:
+Documentation for the codebase has already been generated using JSDoc and is available in the `/docs` folder.
 
-```bash
-npx jsdoc -c jsdoc.json
-```
+As we do not have ownership of this repository, we are unable to configure GitHub Pages to host the documentation.
 
-This will generate a `/docs` folder with HTML documentation, which can be hosted via GitHub Pages or any static file server.
+However, you can view the documentation locally by opening `docs/index.html` in your browser.
 
 ## Authentication
 
