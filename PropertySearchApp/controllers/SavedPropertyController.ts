@@ -1,11 +1,7 @@
 import { supabase } from '@/lib/utils/supabaseClient'
 import { PropertyType } from "@/lib/types/PropertyType";
 
-/**
- * Controller class to manage user's saved property listings.
- */
-export default class PropertyController {
-  /** Properties saved by the logged-in user */
+export default class SavedPropertyController {
   static savedProperties: PropertyType[] = [];
 
   /**

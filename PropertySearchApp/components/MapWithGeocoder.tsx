@@ -20,7 +20,7 @@ import { PropertyType } from "@/lib/types/PropertyType";
 import { BusStopType } from "@/lib/types/BusStopType";
 import { CarparkType } from "@/lib/types/CarparkType";
 import { ChildcareType } from "@/lib/types/ChildcareType";
-import PropertyController from "@/controllers/PropertyController";
+import SavedPropertyController from "@/controllers/SavedPropertyController";
 
 
 const accessToken = "pk.eyJ1IjoiaXNhMDAxbnR1IiwiYSI6ImNtODcxeHh6ZjBhcGMybG9wZ3FmMngxbngifQ.YkJNn0Bc-dG1KyjCh2tRGQ";
@@ -193,7 +193,7 @@ export default function MapWithGeocoder({
     e.stopPropagation();
 
     try {
-      const result = await PropertyController.saveProperty(property);
+      const result = await SavedPropertyController.saveProperty(property);
 
       if (result) {
         toast("Property has been saved to your shortlist.");
