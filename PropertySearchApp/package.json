@@ -6,8 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "docs": "typedoc controllers"
+    "lint": "next lint"
   },
   "dependencies": {
     "@heroui/react": "^2.7.6-beta.2",
