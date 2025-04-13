@@ -21,7 +21,7 @@ This is a property search web application that allows prospective home buyers to
 │   └── saved/        # Saved listings page
 ├── components/ui/    # Frontend UI components
 ├── controllers/      # Controllers managing business logic
-├── docs/             # Documentation in the form of jsdoc
+├── docs/             # Documentation in the form of typedoc
 ├── lib/types/        # TypeScript types
 ├── models/           # Supabase-integrated models for data access
 └── public/           # Static assets
