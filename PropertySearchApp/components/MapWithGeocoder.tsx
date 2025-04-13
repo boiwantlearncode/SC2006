@@ -319,8 +319,8 @@ export default function MapWithGeocoder({
           <div style='color: black'>
             <h3><strong>${properties.title}</strong></h3>
             <p>${properties.address}</p>
-            <p>Price: ${properties.price}</p>
-            <p>Type: ${properties.property_type}</p>
+            <p>S$ ${Number(properties.price).toLocaleString()}</p>
+            <p>${properties.property_type}</p>
             <p>Contact agent 
               <a href="${properties.link}" target="_blank" style="color: blue; text-decoration: underline">
                 ${properties.agent}

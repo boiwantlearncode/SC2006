@@ -7,12 +7,26 @@ import { BusStopType } from '@/lib/types/BusStopType';
 import { CarparkType } from '@/lib/types/CarparkType';
 import { ChildcareType } from '@/lib/types/ChildcareType';
 
+/**
+ * Controller responsible for loading and managing homepage data.
+ */
 export default class HomePageController {
+  /** List of all properties */
   static properties: PropertyType[] = [];
+
+  /** List of all bus stops */
   static busstops: BusStopType[] = [];
+
+  /** List of all carparks */
   static carparks: CarparkType[] = [];
+
+  /** List of all childcare centres */
   static childcarecentres: ChildcareType[] = [];
 
+  /**
+   * Loads all data for the homepage by fetching from the respective models.
+   * @returns {Promise<boolean>} Whether all data was successfully loaded.
+   */
   static async loadHomePageData(): Promise<boolean> {
     try {
       const success = await Promise.all([

@@ -1,41 +1,30 @@
-// import { ChildcareType } from '@/lib/types/ChildcareType';
-// import { createClient } from '@/lib/utils/supabaseServer'
-
-// export class ChildcareModel {
-//   static childcareCentres: ChildcareType[] = [];
-
-//   static async loadChildcareCentres(): Promise<boolean> {
-//     try {
-//       const supabase = await createClient();
-//       const { data, error } = await supabase.from('childcarecentres').select('*');
-//       if (error) {
-//         console.error('Error loading "childcarecentres" table:', error);
-//         return false;
-//       }
-//       ChildcareModel.childcareCentres = data || [];
-//       return true;
-//     } catch (err) {
-//       console.error('Unexpected error:', err);
-//       return false;
-//     }
-//   }
-// }
-
-
 import { ChildcareType } from '@/lib/types/ChildcareType';
 import { MapItemModel } from './MapItemModel';
 
+/**
+ * Model for handling childcare centre data.
+ * Inherits from MapItemModel to manage loading and storage of childcare centres.
+ */
 export class ChildcareModel extends MapItemModel<ChildcareType> {
+  /** Singleton instance of ChildcareModel */
   static instance = new ChildcareModel();
 
   private constructor() {
     super('childcarecentres');
   }
 
+  /**
+   * Returns the loaded childcare centre data.
+   * @returns {ChildcareType[]} Array of childcare centre data
+   */
   static get data() {
     return this.instance.data;
   }
 
+  /**
+   * Loads childcare centre data via the base MapItemModel method.
+   * @returns {Promise<boolean>} Whether the data was successfully loaded
+   */
   static async load() {
     return await this.instance.load();
   }

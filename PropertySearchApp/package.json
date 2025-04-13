@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "docs": "typedoc controllers"
   },
   "dependencies": {
     "@heroui/react": "^2.7.6-beta.2",
@@ -47,6 +48,7 @@
     "postcss-preset-mantine": "^1.17.0",
     "postcss-simple-vars": "^7.0.1",
     "tailwindcss": "^4",
+    "typedoc": "^0.28.2",
     "typescript": "^5"
   }
 }
