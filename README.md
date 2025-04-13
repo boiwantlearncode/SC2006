@@ -14,7 +14,17 @@ This is a property search web application that allows prospective home buyers to
 
 ## Folder Structure
 
-/PropertySearchApp ├── app/ # Routing structure (Next.js pages) │ ├── login/ # Login page │ └── saved/ # Saved listings page ├── components/ui/ # Frontend UI components ├── controllers/ # Controllers managing business logic ├── lib/types/ # TypeScript types ├── models/ # Supabase-integrated models for data access └── public/ # Static assets
+```plaintext
+/PropertySearchApp
+├── app/              # Routing structure (Next.js pages)
+│   ├── login/        # Login page
+│   └── saved/        # Saved listings page
+├── components/ui/    # Frontend UI components
+├── controllers/      # Controllers managing business logic
+├── lib/types/        # TypeScript types
+├── models/           # Supabase-integrated models for data access
+└── public/           # Static assets
+```
 
 
 ## Technologies Used
